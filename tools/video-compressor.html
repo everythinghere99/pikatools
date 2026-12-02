@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
+    <meta http-equiv="X-Content-Type-Options" content="nosniff">
+
+    <title>Video Compressor Online - Compress MP4 &amp; WebM Videos Free | PikaTools</title>
+    <meta name="description" content="Compress single or multiple videos online for free with PikaTools. Reduce MP4, WebM and MOV video file size right in your browser while keeping clear quality.">
+    <meta name="keywords" content="video compressor, compress video online, reduce video size, MP4 compressor, WebM compressor, video size reducer, free video compressor, bulk video compressor">
+    <meta name="robots" content="index, follow">
+
+    <link rel="canonical" href="https://everythinghere99.github.io/pikatools/tools/video-compressor.html">
+    <link rel="manifest" href="../manifest.json">
+    <link rel="icon" type="image/png" href="../icon-192.png">
+
+    <meta property="og:title" content="Video Compressor Online - PikaTools">
+    <meta property="og:description" content="Compress single or multiple MP4, WebM and MOV videos online for free with PikaTools.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://everythinghere99.github.io/pikatools/tools/video-compressor.html">
+
+    <link rel="stylesheet" href="video-compressor.css?v=9">
+</head>
+<body>
+
+<header class="topbar">
+    <a href="../index.html" class="brand">
+        <span>✦</span> PikaTools
+    </a>
+    <a href="../index.html" class="back-btn">← All Tools</a>
+</header>
+
+<main class="page">
+    <section class="intro">
+        <div class="eyebrow">✦ Video Tool</div>
+        <h1>Video Compressor</h1>
+        <p>Compress one or multiple videos to a smaller size without unnecessary quality loss.</p>
+    </section>
+
+    <section class="compressor-card">
+        <div id="dropZone" class="drop-zone">
+            <div class="upload-icon">🎬</div>
+            <h2>Choose videos</h2>
+            <p>MP4, WebM or MOV • Multiple videos supported</p>
+            <label class="primary-btn" id="chooseBtn">
+                Choose Videos
+                <input type="file" id="fileInput" accept="video/*" multiple hidden>
+            </label>
+            <span class="drop-hint">or drag &amp; drop videos here</span>
+        </div>
+
+        <div id="workspace" class="workspace hidden">
+            <div class="selection-topbar">
+                <span id="selectionCount" class="selection-count">1 video selected</span>
+                <div class="selection-actions">
+                    <label id="addMoreBtn" class="mini-btn" for="fileInput">+ Add More</label>
+                    <button id="clearAllBtn" class="mini-btn danger" type="button">Clear</button>
+                </div>
+            </div>
+
+            <div id="singlePreviewBox" class="preview-box">
+                <video id="previewVideo" controls playsinline preload="metadata"></video>
+                <div class="video-info">
+                    <span id="originalName">video.mp4</span>
+                    <span id="originalMeta">0:00 • 0 MB</span>
+                </div>
+            </div>
+
+            <div id="multiListBox" class="multi-list-box hidden">
+                <div id="fileList" class="file-list"></div>
+            </div>
+
+            <div class="settings">
+                <label for="targetSize">Target size (per video)</label>
+                <div class="size-input">
+                    <input type="number" id="targetSize" value="10" min="1" max="2000" step="1">
+                    <span>MB</span>
+                </div>
+
+                <div class="quick-sizes">
+                    <button type="button" data-size="5">5 MB</button>
+                    <button type="button" data-size="10">10 MB</button>
+                    <button type="button" data-size="25">25 MB</button>
+                    <button type="button" data-size="50">50 MB</button>
+                </div>
+
+                <div class="options-grid">
+                    <div class="option-col">
+                        <label for="resolution">Resolution</label>
+                        <select id="resolution">
+                            <option value="original" selected>Original</option>
+                            <option value="1080">1080p (Full HD)</option>
+                            <option value="720">720p (HD)</option>
+                            <option value="480">480p (Compact)</option>
+                            <option value="360">360p (Ultra Light)</option>
+                        </select>
+                    </div>
+
+                    <div class="option-col">
+                        <label for="audioMode">Audio</label>
+                        <select id="audioMode">
+                            <option value="keep" selected>Keep Audio</option>
+                            <option value="mute">Remove Audio</option>
+                        </select>
+                    </div>
+                </div>
+
+                <button id="compressBtn" class="primary-btn full" type="button">Compress Video</button>
+            </div>
+
+            <div id="progressBox" class="progress-box hidden">
+                <div class="progress-head">
+                    <span id="progressLabel">Compressing video...</span>
+                    <strong id="progressPercent">0%</strong>
+                </div>
+                <div class="progress-track">
+                    <div id="progressFill" class="progress-fill"></div>
+                </div>
+                <button id="cancelBtn" class="cancel-btn" type="button">Cancel</button>
+            </div>
+
+            <div id="result" class="result hidden">
+                <div class="result-summary">
+                    <div class="result-row">
+                        <span>Total Original</span>
+                        <strong id="resultOriginal">—</strong>
+                    </div>
+                    <div class="result-row">
+                        <span>Total Compressed</span>
+                        <strong id="resultCompressed">—</strong>
+                    </div>
+                    <div class="result-row">
+                        <span>Total Saved</span>
+                        <strong id="resultReduction">—</strong>
+                    </div>
+                </div>
+
+                <div id="resultList" class="result-list"></div>
+
+                <button id="downloadBtn" class="download-btn" type="button">↓ Download Compressed Video</button>
+            </div>
+
+            <p id="status" class="status"></p>
+            <button id="resetBtn" class="reset-btn" type="button">Compress more videos</button>
+        </div>
+    </section>
+
+    <section class="privacy">
+        <span>🔒</span>
+        <div>
+            <strong>Your videos stay on your device</strong>
+            <p>Compression happens directly in your browser. Your videos are never uploaded to any server.</p>
+        </div>
+    </section>
+</main>
+
+<script src="video-compressor.js?v=9"></script>
+<script>
+if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.getRegistrations().then(regs => {
+        regs.forEach(reg => reg.update());
+    }).catch(() => {});
+}
+</script>
+</body>
+</html>
