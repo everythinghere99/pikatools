@@ -127,9 +127,9 @@ function readVideoMetadata(file) {
                     const canvas = document.createElement("canvas");
                     canvas.width = 96;
                     canvas.height = 84;
-                    const ctx = canvas.getContext("2d");
+                    const ctx = canvas.getContext("2d", { colorSpace: "srgb" });
                     ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-                    const thumbDataUrl = canvas.toDataURL("image/jpeg", 0.7);
+                    const thumbDataUrl = canvas.toDataURL("image/jpeg", 0.75);
                     canvas.width = 0;
                     canvas.height = 0;
                     finish({ file, duration, width, height, thumbDataUrl });
@@ -304,19 +304,27 @@ document.querySelectorAll(".quick-sizes button").forEach(button => {
 });
 
 /*
- * Prefer WebM (VP8/VP9 + Opus) in MediaRecorder because Android Chrome's experimental
- * MediaRecorder MP4 muxer crashes the renderer tab ("Aw, Snap!") upon stop().
+ * Prioritize VP9 inside WebM first: VP9 preserves true BT.709 color gamut & smooth
+ * gradients without VP8's washed-out / blotchy color shift, and avoids Android's
+ * unstable MediaRecorder MP4 muxer.
  */
-function getSupportedVideoMime() {
+function getSupportedVideoMime(keepAudio) {
     if (typeof MediaRecorder === "undefined") {
         throw new Error("Video compression is not supported in this browser.");
     }
-    const candidates = [
-        { mime: "video/webm;codecs=vp8,opus", ext: "webm" },
-        { mime: "video/webm;codecs=vp9,opus", ext: "webm" },
-        { mime: "video/webm", ext: "webm" },
-        { mime: "video/mp4", ext: "mp4" }
-    ];
+    const candidates = keepAudio
+        ? [
+            { mime: "video/webm;codecs=vp9,opus", ext: "webm" },
+            { mime: "video/webm;codecs=vp9", ext: "webm" },
+            { mime: "video/webm;codecs=vp8,opus", ext: "webm" },
+            { mime: "video/webm", ext: "webm" }
+        ]
+        : [
+            { mime: "video/webm;codecs=vp9", ext: "webm" },
+            { mime: "video/webm;codecs=vp8", ext: "webm" },
+            { mime: "video/webm", ext: "webm" }
+        ];
+
     for (const c of candidates) {
         if (MediaRecorder.isTypeSupported(c.mime)) {
             return c;
@@ -325,18 +333,14 @@ function getSupportedVideoMime() {
     return { mime: "", ext: "webm" };
 }
 
-function getOutputDimensions(origW, origH, resValue) {
-    /* Cap max short side to 1080p on mobile so 4K videos never exhaust GPU/renderer RAM */
-    const maxShortSide = resValue === "original" ? 1080 : (Number(resValue) || 720);
+function scaleToMaxShortSide(origW, origH, maxShortSide) {
     const shortSide = Math.min(origW, origH);
-
     if (shortSide <= maxShortSide) {
         return {
             width: Math.max(2, Math.round(origW / 2) * 2),
             height: Math.max(2, Math.round(origH / 2) * 2)
         };
     }
-
     const scale = maxShortSide / shortSide;
     return {
         width: Math.max(2, Math.round((origW * scale) / 2) * 2),
@@ -344,9 +348,55 @@ function getOutputDimensions(origW, origH, resValue) {
     };
 }
 
+/*
+ * Smart dimension + bitrate planner:
+ * If user picks a small target size (e.g., 25 MB for a 200 MB 1080p clip) with
+ * "Original" resolution, automatically step down to 720p/540p so bits-per-pixel
+ * stays high enough to keep colors rich, smooth, and free of flat color blotches.
+ */
+function planEncodingSettings(origW, origH, resValue, duration, origFileSize, targetBytes, keepAudio) {
+    const audioBps = keepAudio ? 96000 : 0;
+    const effectiveTargetBytes =
+        origFileSize <= targetBytes && resValue === "original"
+            ? Math.floor(origFileSize * 0.65)
+            : targetBytes;
+
+    const targetFps = 25;
+    const totalBitsBudget = effectiveTargetBytes * 8 * 0.90;
+    let videoBitsPerSecond = Math.max(300000, Math.floor(totalBitsBudget / duration) - audioBps);
+
+    let maxShortSide = resValue === "original" ? 1080 : (Number(resValue) || 720);
+    let dims = scaleToMaxShortSide(origW, origH, maxShortSide);
+
+    if (resValue === "original") {
+        const minHealthyBpp = 0.065;
+        let bpp = videoBitsPerSecond / (dims.width * dims.height * targetFps);
+
+        if (bpp < minHealthyBpp && Math.min(dims.width, dims.height) > 720) {
+            dims = scaleToMaxShortSide(origW, origH, 720);
+            bpp = videoBitsPerSecond / (dims.width * dims.height * targetFps);
+        }
+        if (bpp < minHealthyBpp * 0.85 && Math.min(dims.width, dims.height) > 540) {
+            dims = scaleToMaxShortSide(origW, origH, 540);
+        }
+    }
+
+    /* Guarantee a healthy minimum color-preserving bitrate floor for chosen dimensions */
+    const colorSafeMinBps = Math.round(dims.width * dims.height * targetFps * 0.048);
+    videoBitsPerSecond = Math.max(colorSafeMinBps, Math.min(10000000, videoBitsPerSecond));
+
+    return {
+        width: dims.width,
+        height: dims.height,
+        videoBitsPerSecond,
+        audioBps,
+        targetFps
+    };
+}
+
 function compressSingleVideo(item, targetBytes, resValue, keepAudio, onProgress) {
     return new Promise((resolve, reject) => {
-        const formatInfo = getSupportedVideoMime();
+        const formatInfo = getSupportedVideoMime(keepAudio);
         const videoUrl = URL.createObjectURL(item.file);
         const video = document.createElement("video");
         video.src = videoUrl;
@@ -399,30 +449,28 @@ function compressSingleVideo(item, targetBytes, resValue, keepAudio, onProgress)
         video.onloadedmetadata = async () => {
             try {
                 const duration = Math.max(0.5, video.duration || item.duration || 1);
-                const dims = getOutputDimensions(
+                const plan = planEncodingSettings(
                     video.videoWidth || item.width,
                     video.videoHeight || item.height,
-                    resValue
+                    resValue,
+                    duration,
+                    item.file.size,
+                    targetBytes,
+                    keepAudio
                 );
 
-                canvas.width = dims.width;
-                canvas.height = dims.height;
-                const ctx = canvas.getContext("2d", { alpha: false });
+                canvas.width = plan.width;
+                canvas.height = plan.height;
+
+                /* Explicit sRGB colorSpace preserves original video colors accurately */
+                const ctx = canvas.getContext("2d", {
+                    alpha: false,
+                    colorSpace: "srgb"
+                });
                 ctx.imageSmoothingEnabled = true;
-                ctx.imageSmoothingQuality = "medium";
+                ctx.imageSmoothingQuality = "high";
 
-                const audioBps = keepAudio ? 96000 : 0;
-                const effectiveTargetBytes =
-                    item.file.size <= targetBytes && resValue === "original"
-                        ? Math.floor(item.file.size * 0.65)
-                        : targetBytes;
-
-                const totalBitsBudget = effectiveTargetBytes * 8 * 0.88;
-                const rawVideoBps = Math.floor(totalBitsBudget / duration) - audioBps;
-                const videoBitsPerSecond = Math.max(150000, Math.min(8000000, rawVideoBps));
-
-                const targetFps = 24;
-                const canvasStream = canvas.captureStream(targetFps);
+                const canvasStream = canvas.captureStream(plan.targetFps);
                 const combinedStream = new MediaStream();
                 canvasStream.getVideoTracks().forEach(t => combinedStream.addTrack(t));
 
@@ -437,7 +485,6 @@ function compressSingleVideo(item, targetBytes, resValue, keepAudio, onProgress)
                             const audioTracks = rawStream.getAudioTracks();
                             if (audioTracks && audioTracks.length > 0) {
                                 audioTracks.forEach(t => combinedStream.addTrack(t));
-                                /* Volume tiny non-zero keeps Android hardware audio pipeline active without loud speaker output */
                                 video.muted = false;
                                 video.volume = 0.001;
                                 capturedDirectAudio = true;
@@ -469,8 +516,8 @@ function compressSingleVideo(item, targetBytes, resValue, keepAudio, onProgress)
                     video.muted = true;
                 }
 
-                const recorderOptions = { videoBitsPerSecond };
-                if (keepAudio) recorderOptions.audioBitsPerSecond = audioBps;
+                const recorderOptions = { videoBitsPerSecond: plan.videoBitsPerSecond };
+                if (keepAudio) recorderOptions.audioBitsPerSecond = plan.audioBps;
                 if (formatInfo.mime) recorderOptions.mimeType = formatInfo.mime;
 
                 recorder = new MediaRecorder(combinedStream, recorderOptions);
@@ -485,7 +532,6 @@ function compressSingleVideo(item, targetBytes, resValue, keepAudio, onProgress)
                     if (finished) return;
                     finished = true;
 
-                    /* Stop tracks before assembling Blob to free encoder buffers immediately */
                     combinedStream.getTracks().forEach(t => {
                         try { t.stop(); } catch (_) {}
                     });
@@ -503,7 +549,7 @@ function compressSingleVideo(item, targetBytes, resValue, keepAudio, onProgress)
                         originalSize: item.file.size,
                         compressedSize: outBlob.size,
                         duration,
-                        dims
+                        dims: { width: plan.width, height: plan.height }
                     });
                 };
 
@@ -516,14 +562,14 @@ function compressSingleVideo(item, targetBytes, resValue, keepAudio, onProgress)
                 };
 
                 let lastDrawTime = 0;
-                const frameInterval = 1000 / targetFps;
+                const frameInterval = 1000 / plan.targetFps;
 
                 const drawFrame = (now) => {
                     if (finished || cancelRequested) return;
                     if (!video.paused && !video.ended && canvas) {
                         if (now - lastDrawTime >= frameInterval) {
                             lastDrawTime = now;
-                            ctx.drawImage(video, 0, 0, dims.width, dims.height);
+                            ctx.drawImage(video, 0, 0, plan.width, plan.height);
                             const pct = Math.min(99, (video.currentTime / duration) * 100);
                             onProgress(pct);
                         }
@@ -534,7 +580,7 @@ function compressSingleVideo(item, targetBytes, resValue, keepAudio, onProgress)
                 video.onended = () => {
                     onProgress(100);
                     if (canvas) {
-                        ctx.drawImage(video, 0, 0, dims.width, dims.height);
+                        ctx.drawImage(video, 0, 0, plan.width, plan.height);
                     }
                     setTimeout(() => {
                         if (recorder && recorder.state !== "inactive") {
@@ -548,7 +594,6 @@ function compressSingleVideo(item, targetBytes, resValue, keepAudio, onProgress)
 
                 video.playbackRate = keepAudio ? 1.0 : 2.0;
 
-                /* 1000ms timeslice avoids creating hundreds of tiny Blob objects in JS heap */
                 recorder.start(1000);
                 await video.play();
                 animId = requestAnimationFrame(drawFrame);
@@ -576,7 +621,6 @@ async function compressAllVideos() {
     isCompressing = true;
     cancelRequested = false;
 
-    /* Free preview video decoder RAM while encoding */
     unloadPreviewDecoder();
     revokeAllURLs();
 
