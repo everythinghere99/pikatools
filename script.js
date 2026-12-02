@@ -36,6 +36,12 @@
             keywords: "image convert converter jpg png webp format jpg to png png to jpg webp"
         },
         {
+            name: "Video Compressor",
+            description: "Make videos smaller.",
+            url: "tools/video-compressor.html",
+            keywords: "video compress compressor mp4 webm mov smaller reduce size 10mb 25mb whatsapp status"
+        },
+        {
             name: "PDF Compressor",
             description: "Reduce PDF file size.",
             url: "tools/pdf-compressor.html",

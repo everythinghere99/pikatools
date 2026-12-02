@@ -27,7 +27,7 @@
     <link rel="apple-touch-icon" href="icon-192.png">
     <meta name="theme-color" content="#fffaf5">
 
-    <link rel="stylesheet" href="style.css?v=8">
+    <link rel="stylesheet" href="style.css?v=9">
 
 <style id="cozy-guide-faq">
 /* Cozy editorial + FAQ refresh — keeps the existing PikaTools palette/UI intact */
@@ -347,6 +347,7 @@
                     <button data-query="image resize">Image Resize</button>
                     <button data-query="image crop">Image Crop</button>
                     <button data-query="image converter">Image Converter</button>
+                    <button data-query="video compressor">Video Compressor</button>
                     <button data-query="pdf compressor">PDF Compressor</button>
                     <button data-query="pdf merge">PDF Merge</button>
                     <button data-query="pdf organize">PDF Organize</button>
@@ -423,6 +424,25 @@
                 <div class="tool-content">
                     <h3>Image Converter</h3>
                     <p>Convert freely between JPG, PNG and WebP.</p>
+                </div>
+                <span class="tool-arrow">›</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- VIDEO TOOLS -->
+    <div class="tool-group">
+        <div class="group-title">
+            <span class="group-icon">🎬</span>
+            <h3>Video Tools</h3>
+        </div>
+
+        <div class="tools-grid">
+            <a class="tool-card" href="tools/video-compressor.html">
+                <div class="tool-icon">🎞️</div>
+                <div class="tool-content">
+                    <h3>Video Compressor</h3>
+                    <p>Reduce MP4 &amp; WebM video size without losing clarity.</p>
                 </div>
                 <span class="tool-arrow">›</span>
             </a>
@@ -714,6 +734,7 @@
         <div>
             <strong>Tools</strong>
             <a href="#tools">Image Tools</a>
+            <a href="tools/video-compressor.html">Video Tools</a>
             <a href="#tools">PDF Tools</a>
             <a href="tools/pdf-signature.html">Signature Tools</a>
         </div>
@@ -740,7 +761,7 @@
 </div>
 </footer>
 
-<script src="script.js?v=8"></script>
+<script src="script.js?v=9"></script>
 <script>
 (function () {
     function setupSectionToggle(btnId, contentId, headingId, showText, hideText) {

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pikatools-v10';
+const CACHE_NAME = 'pikatools-v11';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -22,6 +22,9 @@ const CORE_ASSETS = [
   './tools/image-converter.html',
   './tools/image-converter.css',
   './tools/image-converter.js',
+  './tools/video-compressor.html',
+  './tools/video-compressor.css',
+  './tools/video-compressor.js',
   './tools/pdf-compressor.html',
   './tools/pdf-compressor.css',
   './tools/pdf-compressor.js',
