@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pikatools-v11';
+const CACHE_NAME = 'pikatools-v12';
 const CORE_ASSETS = [
   './',
   './index.html',
