@@ -82,6 +82,21 @@ function updateProgressUI(label, pct) {
     progressFill.style.width = clamped + "%";
 }
 
+function unloadPreviewDecoder() {
+    try {
+        previewVideo.pause();
+        previewVideo.removeAttribute("src");
+        previewVideo.load();
+    } catch (_) {}
+}
+
+function restorePreviewDecoder() {
+    if (selectedItems.length === 1) {
+        revokeAllURLs();
+        previewVideo.src = trackURL(selectedItems[0].file);
+    }
+}
+
 function readVideoMetadata(file) {
     return new Promise((resolve, reject) => {
         const url = URL.createObjectURL(file);
@@ -115,6 +130,8 @@ function readVideoMetadata(file) {
                     const ctx = canvas.getContext("2d");
                     ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
                     const thumbDataUrl = canvas.toDataURL("image/jpeg", 0.7);
+                    canvas.width = 0;
+                    canvas.height = 0;
                     finish({ file, duration, width, height, thumbDataUrl });
                 } catch (_) {
                     finish({ file, duration, width, height, thumbDataUrl: null });
@@ -170,9 +187,7 @@ async function addFiles(fileCollection) {
 function renderSelectionUI() {
     revokeAllURLs();
     fileList.innerHTML = "";
-    previewVideo.pause();
-    previewVideo.removeAttribute("src");
-    previewVideo.load();
+    unloadPreviewDecoder();
 
     if (!selectedItems.length) {
         workspace.classList.add("hidden");
@@ -288,16 +303,19 @@ document.querySelectorAll(".quick-sizes button").forEach(button => {
     });
 });
 
+/*
+ * Prefer WebM (VP8/VP9 + Opus) in MediaRecorder because Android Chrome's experimental
+ * MediaRecorder MP4 muxer crashes the renderer tab ("Aw, Snap!") upon stop().
+ */
 function getSupportedVideoMime() {
     if (typeof MediaRecorder === "undefined") {
         throw new Error("Video compression is not supported in this browser.");
     }
     const candidates = [
-        { mime: "video/mp4;codecs=avc1.42E01E,mp4a.40.2", ext: "mp4" },
-        { mime: "video/mp4", ext: "mp4" },
-        { mime: "video/webm;codecs=vp9,opus", ext: "webm" },
         { mime: "video/webm;codecs=vp8,opus", ext: "webm" },
-        { mime: "video/webm", ext: "webm" }
+        { mime: "video/webm;codecs=vp9,opus", ext: "webm" },
+        { mime: "video/webm", ext: "webm" },
+        { mime: "video/mp4", ext: "mp4" }
     ];
     for (const c of candidates) {
         if (MediaRecorder.isTypeSupported(c.mime)) {
@@ -308,15 +326,10 @@ function getSupportedVideoMime() {
 }
 
 function getOutputDimensions(origW, origH, resValue) {
-    if (resValue === "original") {
-        return {
-            width: Math.max(2, Math.round(origW / 2) * 2),
-            height: Math.max(2, Math.round(origH / 2) * 2)
-        };
-    }
-
-    const maxShortSide = Number(resValue) || 720;
+    /* Cap max short side to 1080p on mobile so 4K videos never exhaust GPU/renderer RAM */
+    const maxShortSide = resValue === "original" ? 1080 : (Number(resValue) || 720);
     const shortSide = Math.min(origW, origH);
+
     if (shortSide <= maxShortSide) {
         return {
             width: Math.max(2, Math.round(origW / 2) * 2),
@@ -338,13 +351,14 @@ function compressSingleVideo(item, targetBytes, resValue, keepAudio, onProgress)
         const video = document.createElement("video");
         video.src = videoUrl;
         video.playsInline = true;
-        video.crossOrigin = "anonymous";
         video.preload = "auto";
 
+        let canvas = document.createElement("canvas");
         let audioCtx = null;
         let recorder = null;
         let animId = null;
         let finished = false;
+        let chunks = [];
 
         const cleanup = () => {
             if (animId) cancelAnimationFrame(animId);
@@ -352,6 +366,11 @@ function compressSingleVideo(item, targetBytes, resValue, keepAudio, onProgress)
             video.removeAttribute("src");
             video.load();
             URL.revokeObjectURL(videoUrl);
+            if (canvas) {
+                canvas.width = 0;
+                canvas.height = 0;
+                canvas = null;
+            }
             if (audioCtx && audioCtx.state !== "closed") {
                 audioCtx.close().catch(() => {});
             }
@@ -361,6 +380,7 @@ function compressSingleVideo(item, targetBytes, resValue, keepAudio, onProgress)
         activeCleanup = () => {
             if (finished) return;
             finished = true;
+            chunks = [];
             try {
                 if (recorder && recorder.state !== "inactive") recorder.stop();
             } catch (_) {}
@@ -371,6 +391,7 @@ function compressSingleVideo(item, targetBytes, resValue, keepAudio, onProgress)
         video.onerror = () => {
             if (finished) return;
             finished = true;
+            chunks = [];
             cleanup();
             reject(new Error(`Could not decode ${item.file.name}.`));
         };
@@ -384,48 +405,65 @@ function compressSingleVideo(item, targetBytes, resValue, keepAudio, onProgress)
                     resValue
                 );
 
-                const canvas = document.createElement("canvas");
                 canvas.width = dims.width;
                 canvas.height = dims.height;
-                const ctx = canvas.getContext("2d");
+                const ctx = canvas.getContext("2d", { alpha: false });
                 ctx.imageSmoothingEnabled = true;
-                ctx.imageSmoothingQuality = "high";
+                ctx.imageSmoothingQuality = "medium";
 
-                /* Calculate target video bitrate in bps */
                 const audioBps = keepAudio ? 96000 : 0;
                 const effectiveTargetBytes =
                     item.file.size <= targetBytes && resValue === "original"
                         ? Math.floor(item.file.size * 0.65)
                         : targetBytes;
 
-                const totalBitsBudget = effectiveTargetBytes * 8 * 0.90;
+                const totalBitsBudget = effectiveTargetBytes * 8 * 0.88;
                 const rawVideoBps = Math.floor(totalBitsBudget / duration) - audioBps;
-                const videoBitsPerSecond = Math.max(150000, Math.min(10000000, rawVideoBps));
+                const videoBitsPerSecond = Math.max(150000, Math.min(8000000, rawVideoBps));
 
-                const fps = 30;
-                const canvasStream = canvas.captureStream(fps);
+                const targetFps = 24;
+                const canvasStream = canvas.captureStream(targetFps);
                 const combinedStream = new MediaStream();
                 canvasStream.getVideoTracks().forEach(t => combinedStream.addTrack(t));
 
                 if (keepAudio) {
+                    let capturedDirectAudio = false;
                     try {
-                        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-                        if (AudioContextClass) {
-                            audioCtx = new AudioContextClass();
-                            if (audioCtx.state === "suspended") {
-                                await audioCtx.resume();
+                        const rawStream = typeof video.captureStream === "function"
+                            ? video.captureStream()
+                            : (typeof video.mozCaptureStream === "function" ? video.mozCaptureStream() : null);
+
+                        if (rawStream) {
+                            const audioTracks = rawStream.getAudioTracks();
+                            if (audioTracks && audioTracks.length > 0) {
+                                audioTracks.forEach(t => combinedStream.addTrack(t));
+                                /* Volume tiny non-zero keeps Android hardware audio pipeline active without loud speaker output */
+                                video.muted = false;
+                                video.volume = 0.001;
+                                capturedDirectAudio = true;
                             }
-                            const source = audioCtx.createMediaElementSource(video);
-                            const dest = audioCtx.createMediaStreamDestination();
-                            source.connect(dest);
-                            /* Do not connect to audioCtx.destination so compression runs silently */
-                            dest.stream.getAudioTracks().forEach(t => combinedStream.addTrack(t));
-                            video.muted = false;
-                            video.volume = 1.0;
                         }
-                    } catch (audioErr) {
-                        console.warn("Audio capture fallback:", audioErr);
-                        video.muted = true;
+                    } catch (_) {}
+
+                    if (!capturedDirectAudio) {
+                        try {
+                            const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                            if (AudioContextClass) {
+                                audioCtx = new AudioContextClass();
+                                if (audioCtx.state === "suspended") {
+                                    await audioCtx.resume();
+                                }
+                                const source = audioCtx.createMediaElementSource(video);
+                                const dest = audioCtx.createMediaStreamDestination();
+                                source.connect(dest);
+                                dest.stream.getAudioTracks().forEach(t => combinedStream.addTrack(t));
+                                video.muted = false;
+                                video.volume = 1.0;
+                            }
+                        } catch (audioErr) {
+                            console.warn("Audio capture fallback:", audioErr);
+                            video.muted = true;
+                        }
                     }
                 } else {
                     video.muted = true;
@@ -436,18 +474,26 @@ function compressSingleVideo(item, targetBytes, resValue, keepAudio, onProgress)
                 if (formatInfo.mime) recorderOptions.mimeType = formatInfo.mime;
 
                 recorder = new MediaRecorder(combinedStream, recorderOptions);
-                const chunks = [];
 
                 recorder.ondataavailable = (e) => {
-                    if (e.data && e.data.size > 0) chunks.push(e.data);
+                    if (e.data && e.data.size > 0 && !finished) {
+                        chunks.push(e.data);
+                    }
                 };
 
                 recorder.onstop = () => {
                     if (finished) return;
                     finished = true;
+
+                    /* Stop tracks before assembling Blob to free encoder buffers immediately */
+                    combinedStream.getTracks().forEach(t => {
+                        try { t.stop(); } catch (_) {}
+                    });
+
                     const outBlob = new Blob(chunks, {
                         type: formatInfo.mime || "video/webm"
                     });
+                    chunks.length = 0;
                     cleanup();
 
                     const baseName = item.file.name.replace(/\.[^/.]+$/, "");
@@ -464,40 +510,53 @@ function compressSingleVideo(item, targetBytes, resValue, keepAudio, onProgress)
                 recorder.onerror = (ev) => {
                     if (finished) return;
                     finished = true;
+                    chunks = [];
                     cleanup();
                     reject(ev.error || new Error("Video recording failed."));
                 };
 
-                const drawFrame = () => {
+                let lastDrawTime = 0;
+                const frameInterval = 1000 / targetFps;
+
+                const drawFrame = (now) => {
                     if (finished || cancelRequested) return;
-                    if (!video.paused && !video.ended) {
-                        ctx.drawImage(video, 0, 0, dims.width, dims.height);
-                        const pct = Math.min(99, (video.currentTime / duration) * 100);
-                        onProgress(pct);
+                    if (!video.paused && !video.ended && canvas) {
+                        if (now - lastDrawTime >= frameInterval) {
+                            lastDrawTime = now;
+                            ctx.drawImage(video, 0, 0, dims.width, dims.height);
+                            const pct = Math.min(99, (video.currentTime / duration) * 100);
+                            onProgress(pct);
+                        }
                     }
                     animId = requestAnimationFrame(drawFrame);
                 };
 
                 video.onended = () => {
                     onProgress(100);
-                    ctx.drawImage(video, 0, 0, dims.width, dims.height);
+                    if (canvas) {
+                        ctx.drawImage(video, 0, 0, dims.width, dims.height);
+                    }
                     setTimeout(() => {
                         if (recorder && recorder.state !== "inactive") {
+                            try {
+                                recorder.requestData();
+                            } catch (_) {}
                             recorder.stop();
                         }
-                    }, 120);
+                    }, 180);
                 };
 
-                /* Speed up playback slightly when audio is removed */
                 video.playbackRate = keepAudio ? 1.0 : 2.0;
 
-                recorder.start(250);
+                /* 1000ms timeslice avoids creating hundreds of tiny Blob objects in JS heap */
+                recorder.start(1000);
                 await video.play();
-                drawFrame();
+                animId = requestAnimationFrame(drawFrame);
 
             } catch (err) {
                 if (finished) return;
                 finished = true;
+                chunks = [];
                 cleanup();
                 reject(err);
             }
@@ -516,6 +575,10 @@ async function compressAllVideos() {
 
     isCompressing = true;
     cancelRequested = false;
+
+    /* Free preview video decoder RAM while encoding */
+    unloadPreviewDecoder();
+    revokeAllURLs();
 
     compressBtn.disabled = true;
     addMoreBtn.disabled = true;
@@ -569,13 +632,14 @@ async function compressAllVideos() {
         progressBox.classList.add("hidden");
         if (!cancelRequested) {
             console.error(error);
-            setStatus(error.message || "Video compression failed. Try another video.");
+            setStatus(error.message || "Video compression failed. Try 720p or 480p resolution.");
         }
     } finally {
         isCompressing = false;
         compressBtn.disabled = false;
         addMoreBtn.disabled = false;
         clearAllBtn.disabled = false;
+        restorePreviewDecoder();
         const count = selectedItems.length;
         compressBtn.textContent = count === 1 ? "Compress Video" : `Compress ${count} Videos`;
     }
@@ -586,6 +650,7 @@ cancelBtn.addEventListener("click", () => {
     cancelRequested = true;
     if (activeCleanup) activeCleanup();
     progressBox.classList.add("hidden");
+    restorePreviewDecoder();
     setStatus("Compression cancelled.");
 });
 
@@ -654,7 +719,7 @@ function triggerDownload(blob, filename) {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    setTimeout(() => URL.revokeObjectURL(downloadURL), 5000);
+    setTimeout(() => URL.revokeObjectURL(downloadURL), 8000);
 }
 
 compressBtn.addEventListener("click", compressAllVideos);
@@ -716,9 +781,7 @@ resetBtn.addEventListener("click", () => {
     selectedItems = [];
     compressedOutputs = [];
     fileInput.value = "";
-    previewVideo.pause();
-    previewVideo.removeAttribute("src");
-    previewVideo.load();
+    unloadPreviewDecoder();
     fileList.innerHTML = "";
     resultList.innerHTML = "";
     workspace.classList.add("hidden");
