@@ -23,6 +23,17 @@
         (document.head || document.documentElement).appendChild(script);
     }
 
+    function getSavedTheme() {
+        try {
+            const saved = localStorage.getItem(STORAGE_KEY);
+            if (saved === DARK_THEME || saved === LIGHT_THEME) return saved;
+        } catch (_) {}
+        return window.matchMedia &&
+            window.matchMedia("(prefers-color-scheme: dark)").matches
+            ? DARK_THEME
+            : LIGHT_THEME;
+    }
+
     function saveTheme(theme) {
         try {
             localStorage.setItem(STORAGE_KEY, theme);
