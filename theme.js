@@ -1,16 +1,26 @@
 (() => {
     "use strict";
 
+    const GA_MEASUREMENT_ID = "G-83DXM629Y0";
     const STORAGE_KEY = "pikatools-theme";
     const DARK_THEME = "dark";
     const LIGHT_THEME = "light";
 
-    function getSavedTheme() {
-        try {
-            const saved = localStorage.getItem(STORAGE_KEY);
-            if (saved === DARK_THEME || saved === LIGHT_THEME) return saved;
-        } catch (_) {}
-        return LIGHT_THEME;
+    function initGoogleAnalytics() {
+        if (!GA_MEASUREMENT_ID || document.getElementById("pika-ga-script")) return;
+
+        window.dataLayer = window.dataLayer || [];
+        window.gtag = function gtag() {
+            window.dataLayer.push(arguments);
+        };
+        window.gtag("js", new Date());
+        window.gtag("config", GA_MEASUREMENT_ID);
+
+        const script = document.createElement("script");
+        script.id = "pika-ga-script";
+        script.async = true;
+        script.src = `https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`;
+        (document.head || document.documentElement).appendChild(script);
     }
 
     function saveTheme(theme) {
@@ -670,6 +680,7 @@ html[data-theme="dark"] .privacy p {
     }
 
     // Apply immediately in <head> before paint to avoid white flash
+    initGoogleAnalytics();
     injectThemeStyles();
     applyTheme(getSavedTheme());
 
