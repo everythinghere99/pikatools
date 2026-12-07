@@ -86,7 +86,11 @@ self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
 
   const url = new URL(event.request.url);
-  if (url.hostname.includes('blitz.cloud')) return;
+  if (
+    url.hostname.includes('blitz.cloud') ||
+    url.hostname.includes('googletagmanager.com') ||
+    url.hostname.includes('google-analytics.com')
+  ) return;
 
   /* Network-First: Always fetch latest update when online, fallback to cache offline */
   event.respondWith(
