@@ -1,4 +1,3 @@
 User-agent: *
 Allow: /
-
-Sitemap: https://everythinghere99.github.io/pikatools/sitemap.xml
+​Sitemap: https://pikatools.online/sitemap.xml
