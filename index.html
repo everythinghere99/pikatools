@@ -8,29 +8,109 @@
 
     <title>PikaTools — Free Online Image, PDF & Document Tools</title>
 
-    <meta name="description" content="PikaTools offers simple, fast, and free online tools for images, PDFs, signatures, and documents. Compress, resize, convert, and merge files with easy-to-use browser tools.">
-    <meta name="keywords" content="PikaTools, online tools, image compressor, image resizer, image converter, video compressor, PDF compressor, PDF merger, PDF splitter, PDF tools, signature tools">
-    <meta name="robots" content="index, follow">
+    <meta name="description" content="PikaTools offers simple, fast, and free online tools for images, PDFs, signatures, and documents. Compress, resize, convert, and merge files directly in your browser.">
+    <meta name="keywords" content="PikaTools, Pika Tools, online tools, image compressor, image resizer, image converter, video compressor, PDF compressor, PDF merger, PDF splitter, PDF tools, signature tools">
+    <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
     <meta name="author" content="PikaTools">
+    <meta name="application-name" content="PikaTools">
 
+    <meta property="og:site_name" content="PikaTools">
     <meta property="og:title" content="PikaTools — Free Online Image, PDF & Document Tools">
-    <meta property="og:description" content="Simple, fast and easy-to-use online tools for images, PDFs, signatures and documents.">
+    <meta property="og:description" content="Simple, fast, and free online tools for images, PDFs, signatures, and documents.">
     <meta property="og:type" content="website">
-    <meta property="og:url" content="https://everythinghere99.github.io/pikatools/">
+    <meta property="og:url" content="https://pikatools.online/">
+    <meta property="og:image" content="https://pikatools.online/icon-512.png">
 
-    <link rel="canonical" href="https://everythinghere99.github.io/pikatools/">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="PikaTools — Free Online Image, PDF & Document Tools">
+    <meta name="twitter:description" content="Simple, fast, and free online tools for images, PDFs, signatures, and documents.">
+    <meta name="twitter:image" content="https://pikatools.online/icon-512.png">
+
+    <link rel="canonical" href="https://pikatools.online/">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Comic+Neue:wght@400;700&family=Nunito:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="manifest" href="manifest.json">
-    <link rel="icon" type="image/png" href="icon-192.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
     <link rel="apple-touch-icon" href="icon-192.png">
     <meta name="theme-color" content="#fffaf5">
+
+    <!-- Google Search Site Name, Sitelinks & Rich Results Structured Data -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "WebSite",
+          "@id": "https://pikatools.online/#website",
+          "name": "PikaTools",
+          "alternateName": ["Pika Tools", "pikatools.online"],
+          "url": "https://pikatools.online/",
+          "description": "Free online browser-based tools to compress, resize, crop, convert images and merge, split, sign, or protect PDF documents."
+        },
+        {
+          "@type": "ItemList",
+          "name": "PikaTools Online Utilities",
+          "itemListElement": [
+            { "@type": "ListItem", "position": 1, "name": "Image Compressor", "url": "https://pikatools.online/tools/image-compressor.html" },
+            { "@type": "ListItem", "position": 2, "name": "Image Resizer", "url": "https://pikatools.online/tools/image-resizer.html" },
+            { "@type": "ListItem", "position": 3, "name": "Image Cropper", "url": "https://pikatools.online/tools/image-cropper.html" },
+            { "@type": "ListItem", "position": 4, "name": "Image Converter", "url": "https://pikatools.online/tools/image-converter.html" },
+            { "@type": "ListItem", "position": 5, "name": "Video Compressor", "url": "https://pikatools.online/tools/video-compressor.html" },
+            { "@type": "ListItem", "position": 6, "name": "PDF Compressor", "url": "https://pikatools.online/tools/pdf-compressor.html" },
+            { "@type": "ListItem", "position": 7, "name": "PDF Merger", "url": "https://pikatools.online/tools/pdf-merger.html" },
+            { "@type": "ListItem", "position": 8, "name": "PDF Splitter", "url": "https://pikatools.online/tools/pdf-splitter.html" },
+            { "@type": "ListItem", "position": 9, "name": "PDF Signature", "url": "https://pikatools.online/tools/pdf-signature.html" },
+            { "@type": "ListItem", "position": 10, "name": "JPG to PDF", "url": "https://pikatools.online/tools/jpg-to-pdf.html" }
+          ]
+        },
+        {
+          "@type": "FAQPage",
+          "mainEntity": [
+            {
+              "@type": "Question",
+              "name": "Are my uploaded files or signatures stored on any server?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "PikaTools is designed with privacy in mind. Most tools process images, signatures, and PDF files directly in your browser without storing them on a server."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Is there any limit to how many files I can compress or convert?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "PikaTools is free to use without requiring registration or an account."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "How can I compress an image down to 20 KB or 50 KB?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Open the PikaTools Image Compressor, select your photo, and adjust the target size or quality slider to optimize the file for exam and job portals."
+              }
+            }
+          ]
+        }
+      ]
+    }
+    </script>
 
     <script src="theme.js?v=1"></script>
     <link rel="stylesheet" href="style.css?v=10">
 
 <style id="cozy-guide-faq">
+.hero-title{
+    margin:10px auto 12px;
+    max-width:720px;
+    color:#3f302a;
+    font-size:clamp(1.55rem,3.6vw,2.2rem);
+    font-weight:800;
+    line-height:1.22;
+    letter-spacing:-0.01em;
+}
+
 /* Cozy editorial + FAQ refresh — keeps the existing PikaTools palette/UI intact */
 .guide-section,
 .faq-section{
@@ -327,6 +407,7 @@
     <div class="container hero-inner">
         <div class="hero-copy">
             <div class="eyebrow">✦ Simple tools. Zero confusion.</div>
+            <h1 class="hero-title">Free Online Image, PDF &amp; Document Tools</h1>
             <p>
                 Compress images, resize photos, fix signatures,
                 work with PDFs and more — all in one cozy little place.
@@ -751,7 +832,7 @@
             <strong>Legal & Trust</strong>
             <a href="privacy.html">Privacy Policy</a>
             <a href="terms.html">Terms of Service</a>
-            <a href="mailto:pikatools.help@gmail.com">Contact Us</a>
+            <a href="mailto:everythinghere99@gmail.com">Contact Us</a>
         </div>
     </div>
 
