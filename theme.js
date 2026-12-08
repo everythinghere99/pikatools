@@ -532,7 +532,7 @@
 
         const section = document.createElement("section");
         section.id = "pikaToolSeoGuide";
-        section.className = "pika-seo-guide";
+        section.className = "pika-seo-guide is-collapsed";
         section.setAttribute("aria-label", "Tool Guide and Frequently Asked Questions");
 
         const stepsHtml = data.steps
@@ -553,12 +553,32 @@
             .join("");
 
         section.innerHTML = `
-            <div class="pika-seo-badge">✦ QUICK GUIDE &amp; FAQ</div>
-            <h2>${data.heading}</h2>
-            <p class="pika-seo-summary">${data.summary}</p>
-            <ol class="pika-seo-steps">${stepsHtml}</ol>
-            <div class="pika-seo-faqs">${faqsHtml}</div>
+            <div class="pika-seo-header">
+                <div class="pika-seo-badge">✦ QUICK GUIDE &amp; FAQ</div>
+                <button type="button" class="pika-seo-toggle" aria-expanded="false" aria-controls="pikaSeoBody" aria-label="Toggle Quick Guide and FAQ">
+                    <span class="pika-seo-toggle-text">Show</span>
+                    <span class="pika-seo-toggle-icon">▾</span>
+                </button>
+            </div>
+            <div class="pika-seo-body" id="pikaSeoBody">
+                <h2>${data.heading}</h2>
+                <p class="pika-seo-summary">${data.summary}</p>
+                <ol class="pika-seo-steps">${stepsHtml}</ol>
+                <div class="pika-seo-faqs">${faqsHtml}</div>
+            </div>
         `;
+
+        const headerEl = section.querySelector(".pika-seo-header");
+        const toggleBtn = section.querySelector(".pika-seo-toggle");
+        const toggleText = section.querySelector(".pika-seo-toggle-text");
+
+        headerEl.addEventListener("click", () => {
+            const isOpen = toggleBtn.getAttribute("aria-expanded") === "true";
+            const nextState = !isOpen;
+            section.classList.toggle("is-collapsed", !nextState);
+            toggleBtn.setAttribute("aria-expanded", String(nextState));
+            if (toggleText) toggleText.textContent = nextState ? "Hide" : "Show";
+        });
 
         const privacyBox = document.querySelector(".privacy");
         if (privacyBox && privacyBox.parentElement) {
@@ -708,28 +728,86 @@
 .pika-seo-guide {
     max-width: 760px;
     width: calc(100% - 28px);
-    margin: 22px auto 34px;
-    padding: 22px 20px;
-    border-radius: 22px;
+    margin: 18px auto 30px;
+    padding: 20px;
+    border-radius: 20px;
     background: #fffdf9;
     border: 1px solid rgba(111, 77, 62, 0.12);
     box-shadow: 0 10px 28px rgba(91, 62, 49, 0.06);
     font-family: "Nunito", sans-serif;
     text-align: left;
+    transition: padding 0.2s ease;
+}
+
+.pika-seo-guide.is-collapsed {
+    padding: 13px 18px;
+}
+
+.pika-seo-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    cursor: pointer;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.pika-seo-guide:not(.is-collapsed) .pika-seo-header {
+    margin-bottom: 12px;
 }
 
 .pika-seo-badge {
-    display: inline-block;
+    display: inline-flex;
+    align-items: center;
     font-size: 11px;
     font-weight: 800;
     letter-spacing: 0.12em;
     color: #bd7252;
-    margin-bottom: 6px;
+    margin: 0;
+}
+
+.pika-seo-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    height: 28px;
+    padding: 0 11px;
+    border-radius: 999px;
+    border: 1px solid rgba(111, 77, 62, 0.16);
+    background: #fbe4d6;
+    color: #b85d3d;
+    font-family: "Nunito", sans-serif;
+    font-size: 11.5px;
+    font-weight: 800;
+    line-height: 1;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background 0.18s ease, transform 0.18s ease;
+}
+
+.pika-seo-toggle:hover {
+    background: #f6d5c1;
+}
+
+.pika-seo-toggle-icon {
+    display: inline-block;
+    font-size: 11px;
+    transition: transform 0.2s ease;
+}
+
+.pika-seo-toggle[aria-expanded="true"] .pika-seo-toggle-icon {
+    transform: rotate(180deg);
+}
+
+.pika-seo-guide.is-collapsed .pika-seo-body {
+    display: none;
 }
 
 .pika-seo-guide h2 {
     margin: 0 0 8px;
-    font-size: 1.16rem;
+    font-size: 1.14rem;
     line-height: 1.35;
     color: #3f302a;
 }
@@ -826,6 +904,9 @@
         padding: 18px 16px;
         border-radius: 18px;
     }
+    .pika-seo-guide.is-collapsed {
+        padding: 12px 15px;
+    }
 }
 
 /* =========================================================
@@ -879,6 +960,16 @@ html[data-theme="dark"] .pika-seo-guide {
 
 html[data-theme="dark"] .pika-seo-badge {
     color: #e29e79 !important;
+}
+
+html[data-theme="dark"] .pika-seo-toggle {
+    background: #332721 !important;
+    border-color: #4a3930 !important;
+    color: #e8b090 !important;
+}
+
+html[data-theme="dark"] .pika-seo-toggle:hover {
+    background: #3e3029 !important;
 }
 
 html[data-theme="dark"] .pika-seo-guide h2,
