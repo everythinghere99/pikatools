@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pikatools-v15';
+const CACHE_NAME = 'pikatools-v16';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -26,6 +26,7 @@ const CORE_ASSETS = [
   './tools/video-compressor.html',
   './tools/video-compressor.css',
   './tools/video-compressor.js',
+  './tools/video-editor.html',
   './tools/pdf-compressor.html',
   './tools/pdf-compressor.css',
   './tools/pdf-compressor.js',
@@ -92,7 +93,6 @@ self.addEventListener('fetch', (event) => {
     url.hostname.includes('google-analytics.com')
   ) return;
 
-  /* Network-First: Always fetch latest update when online, fallback to cache offline */
   event.respondWith(
     fetch(event.request)
       .then((response) => {

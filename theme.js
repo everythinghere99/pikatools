@@ -137,6 +137,32 @@
                 }
             ]
         },
+        "video-editor.html": {
+            name: "PikaTools Video Editor",
+            category: "MultimediaApplication",
+            heading: "How to Crop, Trim & Edit Videos Online (Video Edit Kaise Kare)",
+            summary:
+                "Crop unwanted edges from bottom, top or sides, trim clips, change playback speed, apply filters, and add text directly in your browser with zero watermark.",
+            steps: [
+                "Choose an MP4, WebM, or MOV video from your phone or computer.",
+                "Drag the crop handles, trim start/end time, or pick speed, filters, and text.",
+                "Tap Save Video and download your edited clip immediately."
+            ],
+            faqs: [
+                {
+                    q: "Video ko niche ya side se crop aur trim kaise kare?",
+                    a: "Video Editor me video upload karein, Crop handles ko ungli ya mouse se drag karke frame set karein, aur Save Video dabakar download kar lein."
+                },
+                {
+                    q: "Kya edited video par koi watermark aata hai?",
+                    a: "Nahi, PikaTools Video Editor 100% free hai aur aapki video par koi watermark nahi lagata."
+                },
+                {
+                    q: "Are my videos uploaded to any server during editing?",
+                    a: "No, all video cropping, trimming, and rendering happen directly inside your browser on your device."
+                }
+            ]
+        },
         "pdf-compressor.html": {
             name: "PikaTools PDF Compressor",
             category: "BusinessApplication",
@@ -667,7 +693,6 @@
         const style = document.createElement("style");
         style.id = "pika-theme-styles";
         style.textContent = `
-/* Day/Night Toggle Button */
 .pika-theme-btn {
     display: inline-flex;
     align-items: center;
@@ -724,7 +749,6 @@
     z-index: 9999;
 }
 
-/* Tool SEO How-To & FAQ Guide Card */
 .pika-seo-guide {
     max-width: 760px;
     width: calc(100% - 28px);
@@ -909,9 +933,6 @@
     }
 }
 
-/* =========================================================
-   COZY NIGHT MODE PALETTE (APPLIES ACROSS ALL PAGES & TOOLS)
-   ========================================================= */
 html[data-theme="dark"] {
     color-scheme: dark;
     --bg: #161210;
@@ -939,7 +960,6 @@ html[data-theme="dark"] body {
     color: #f5ebe4 !important;
 }
 
-/* Toggle button in dark mode */
 html[data-theme="dark"] .pika-theme-btn {
     background: #2a221e !important;
     border-color: #463831 !important;
@@ -951,7 +971,6 @@ html[data-theme="dark"] .pika-theme-btn:hover {
     background: #362b26 !important;
 }
 
-/* Tool SEO Guide in dark mode */
 html[data-theme="dark"] .pika-seo-guide {
     background: #211b18 !important;
     border-color: #382d27 !important;
@@ -1002,7 +1021,6 @@ html[data-theme="dark"] .pika-seo-faq p {
     color: #cbbab0 !important;
 }
 
-/* Homepage Header, Nav & Mobile Menu */
 html[data-theme="dark"] .site-header {
     background: rgba(22, 18, 16, 0.92) !important;
     border-bottom-color: #322823 !important;
@@ -1040,7 +1058,6 @@ html[data-theme="dark"] .mobile-menu a {
     border-bottom-color: #312722 !important;
 }
 
-/* Homepage Hero, Search & Hints */
 html[data-theme="dark"] .hero,
 html[data-theme="dark"] .tools-section,
 html[data-theme="dark"] .guide-section,
@@ -1134,7 +1151,6 @@ html[data-theme="dark"] .ad-placeholder {
     color: #8b7b72 !important;
 }
 
-/* Tool Cards, Guide Cards, FAQ & Footer */
 html[data-theme="dark"] .tool-card,
 html[data-theme="dark"] .guide-card,
 html[data-theme="dark"] .faq-accordion,
@@ -1246,7 +1262,6 @@ html[data-theme="dark"] .footer-links a:hover {
     color: #f5ebe4 !important;
 }
 
-/* Tool Pages: Dropzones, Lists, Inputs, Buttons, Privacy Boxes */
 html[data-theme="dark"] .back-btn[href="../index.html"] {
     background-color: #2a221e !important;
     border-color: #42352e !important;
@@ -1432,7 +1447,6 @@ html[data-theme="dark"] .privacy p {
 
         const btn = createToggleButton();
 
-        // 1. Homepage header (.header-inner)
         const headerInner = document.querySelector(".site-header .header-inner");
         if (headerInner) {
             const controls = document.createElement("div");
@@ -1446,7 +1460,6 @@ html[data-theme="dark"] .privacy p {
             return;
         }
 
-        // 2. Tool pages (.topbar)
         const topbar = document.querySelector(".topbar");
         if (topbar) {
             const children = Array.from(topbar.children);
@@ -1467,7 +1480,6 @@ html[data-theme="dark"] .privacy p {
             return;
         }
 
-        // 3. Tool pages (.tool-header)
         const toolHeader = document.querySelector(".tool-header");
         if (toolHeader) {
             btn.style.marginLeft = "auto";
@@ -1475,7 +1487,6 @@ html[data-theme="dark"] .privacy p {
             return;
         }
 
-        // 4. Legal or custom pages fallback
         const genericHeader = document.querySelector("header");
         if (genericHeader) {
             btn.style.marginLeft = "auto";
@@ -1492,7 +1503,6 @@ html[data-theme="dark"] .privacy p {
         mountToolSeoGuide();
     }
 
-    // Apply immediately in <head> before paint
     initGoogleAnalytics();
     injectToolJsonLd();
     injectThemeStyles();

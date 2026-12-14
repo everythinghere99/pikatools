@@ -1,15 +1,6 @@
 (() => {
     "use strict";
 
-    /**
-     * @typedef {Object} Tool
-     * @property {string} name
-     * @property {string} description
-     * @property {string} url
-     * @property {string} keywords
-     */
-
-    /** @type {Tool[]} */
     const tools = [
         {
             name: "Image Compressor",
@@ -40,6 +31,12 @@
             description: "Make videos smaller.",
             url: "tools/video-compressor.html",
             keywords: "video compress compressor mp4 webm mov smaller reduce size 10mb 25mb whatsapp status"
+        },
+        {
+            name: "Video Editor",
+            description: "Crop, trim, speed, filters & text.",
+            url: "tools/video-editor.html",
+            keywords: "video editor edit crop trim cut speed slow motion filters text reels shorts mp4 webm"
         },
         {
             name: "PDF Compressor",
