@@ -1,0 +1,1653 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
+    <title>Video Editor Online — Crop, Trim, Speed &amp; Filters | PikaTools</title>
+    <meta name="description" content="Free online Video Editor by PikaTools. Crop video from bottom, top or sides, trim clips, change playback speed, apply filters, and add text directly in your browser.">
+    <link rel="canonical" href="https://pikatools.online/tools/video-editor.html">
+    <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
+
+    <script src="../theme.js?v=1"></script>
+    <link rel="stylesheet" href="../style.css?v=10">
+
+    <style>
+        :root {
+            --bg: #fffaf5;
+            --card: #fffdf9;
+            --soft: #fff4eb;
+            --text: #3f302a;
+            --muted: #766761;
+            --accent: #ee8c5d;
+            --accent-dark: #d9764d;
+            --accent-soft: #fbe4d6;
+            --border: rgba(111, 77, 62, 0.14);
+        }
+
+        html[data-theme="dark"] {
+            --bg: #161210;
+            --card: #211b18;
+            --soft: #2a221e;
+            --text: #f5ebe4;
+            --muted: #b4a297;
+            --accent: #c5825e;
+            --accent-dark: #e29e79;
+            --accent-soft: #332721;
+            --border: #382d27;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            margin: 0;
+            font-family: "Nunito", -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            overflow-x: hidden;
+        }
+
+        .topbar {
+            max-width: 840px;
+            margin: 0 auto;
+            padding: 14px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .brand {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            text-decoration: none;
+            color: var(--text);
+            font-weight: 800;
+            font-size: 1.08rem;
+        }
+
+        .brand-mark {
+            width: 34px;
+            height: 34px;
+            border-radius: 11px;
+            background: linear-gradient(145deg, #ee8c5d, #d9764d);
+            color: #fff;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            box-shadow: 0 6px 14px rgba(217, 118, 77, 0.25);
+        }
+
+        .back-btn,
+        .fallback-theme-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            height: 36px;
+            padding: 0 13px;
+            border-radius: 999px;
+            border: 1px solid var(--border);
+            background: var(--card);
+            color: var(--text);
+            text-decoration: none;
+            font-family: inherit;
+            font-size: 0.84rem;
+            font-weight: 800;
+            cursor: pointer;
+        }
+
+        .wrap {
+            max-width: 780px;
+            margin: 0 auto;
+            padding: 4px 14px 36px;
+        }
+
+        .intro {
+            text-align: center;
+            margin: 6px 0 18px;
+        }
+
+        .intro h1 {
+            margin: 0 0 6px;
+            font-size: clamp(1.5rem, 4vw, 2rem);
+            font-weight: 800;
+        }
+
+        .intro p {
+            margin: 0;
+            color: var(--muted);
+            font-size: 0.94rem;
+        }
+
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 26px;
+            padding: 18px;
+            box-shadow: 0 14px 36px rgba(91, 62, 49, 0.08);
+        }
+
+        .drop-zone {
+            position: relative;
+            overflow: hidden;
+            border: 2px dashed rgba(217, 118, 77, 0.38);
+            border-radius: 24px;
+            background:
+                radial-gradient(circle at 50% 0%, rgba(238, 140, 93, 0.16), transparent 65%),
+                linear-gradient(165deg, #fffdf9 0%, #fff3e8 100%);
+            padding: 34px 20px 26px;
+            text-align: center;
+            cursor: pointer;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 8px 24px rgba(173, 108, 74, 0.06);
+            transition: transform 0.2s ease, background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        html[data-theme="dark"] .drop-zone {
+            background:
+                radial-gradient(circle at 50% 0%, rgba(197, 130, 94, 0.18), transparent 65%),
+                linear-gradient(165deg, #241d19 0%, #1c1613 100%);
+            border-color: rgba(226, 158, 121, 0.34);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 10px 26px rgba(0, 0, 0, 0.28);
+        }
+
+        .drop-zone:hover,
+        .drop-zone.dragging {
+            transform: translateY(-2px);
+            border-color: var(--accent);
+            box-shadow: 0 14px 30px rgba(217, 118, 77, 0.14);
+        }
+
+        .cozy-pill-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 12px;
+            border-radius: 999px;
+            background: var(--accent-soft);
+            color: var(--accent-dark);
+            font-size: 0.72rem;
+            font-weight: 800;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            margin-bottom: 14px;
+        }
+
+        .cozy-icon-badge {
+            width: 68px;
+            height: 68px;
+            margin: 0 auto 14px;
+            border-radius: 22px;
+            background: linear-gradient(145deg, #f39a6e, #d9764d);
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 12px 24px rgba(217, 118, 77, 0.28), inset 0 2px 4px rgba(255, 255, 255, 0.35);
+            transition: transform 0.22s ease;
+        }
+
+        .drop-zone:hover .cozy-icon-badge {
+            transform: scale(1.05) rotate(-2deg);
+        }
+
+        .drop-zone h2 {
+            margin: 0 0 5px;
+            font-size: 1.24rem;
+            font-weight: 800;
+            letter-spacing: -0.01em;
+        }
+
+        .drop-zone p {
+            margin: 0 auto 18px;
+            max-width: 340px;
+            color: var(--muted);
+            font-size: 0.89rem;
+            line-height: 1.5;
+        }
+
+        .btn-row {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .primary-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            padding: 12px 22px;
+            border: none;
+            border-radius: 15px;
+            background: linear-gradient(135deg, #ee8c5d, #d9764d);
+            color: #fff;
+            font-family: inherit;
+            font-size: 0.94rem;
+            font-weight: 800;
+            cursor: pointer;
+            box-shadow: 0 8px 20px rgba(217, 118, 77, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+            transition: transform 0.16s ease, box-shadow 0.16s ease;
+        }
+
+        .primary-btn:hover:not(:disabled) {
+            transform: translateY(-1px);
+            box-shadow: 0 11px 24px rgba(217, 118, 77, 0.34);
+        }
+
+        .primary-btn:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+        }
+
+        .secondary-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 11px 18px;
+            border: 1px solid var(--border);
+            border-radius: 15px;
+            background: var(--card);
+            color: var(--text);
+            font-family: inherit;
+            font-size: 0.9rem;
+            font-weight: 800;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(91, 62, 49, 0.05);
+            transition: transform 0.16s ease, background 0.16s ease;
+        }
+
+        .secondary-btn:hover {
+            background: var(--accent-soft);
+            transform: translateY(-1px);
+        }
+
+        .cozy-mini-pills {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 7px;
+            margin-top: 20px;
+            padding-top: 16px;
+            border-top: 1px solid var(--border);
+        }
+
+        .cozy-mini-pills span {
+            padding: 4px 10px;
+            border-radius: 999px;
+            background: var(--card);
+            border: 1px solid var(--border);
+            color: var(--muted);
+            font-size: 0.76rem;
+            font-weight: 800;
+        }
+
+        .workspace {
+            display: none;
+        }
+
+        .workspace.active {
+            display: block;
+        }
+
+        .top-meta {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .file-name {
+            font-size: 0.84rem;
+            font-weight: 800;
+            color: var(--muted);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            max-width: 65%;
+        }
+
+        .stage {
+            position: relative;
+            width: 100%;
+            min-height: 250px;
+            max-height: 430px;
+            background: #14100e;
+            border-radius: 18px;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 10px;
+            user-select: none;
+        }
+
+        #editorCanvas {
+            max-width: 100%;
+            max-height: 420px;
+            display: block;
+            touch-action: none;
+        }
+
+        .player-bar {
+            background: var(--soft);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 10px 12px;
+            margin-bottom: 14px;
+        }
+
+        .scrubber {
+            position: relative;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            cursor: pointer;
+            margin-bottom: 6px;
+        }
+
+        .scrubber-track {
+            position: relative;
+            width: 100%;
+            height: 7px;
+            border-radius: 99px;
+            background: rgba(111, 77, 62, 0.2);
+            overflow: hidden;
+        }
+
+        .scrubber-active {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            background: rgba(238, 140, 93, 0.45);
+            border-left: 3px solid var(--accent);
+            border-right: 3px solid var(--accent);
+        }
+
+        .scrubber-dot {
+            position: absolute;
+            top: 50%;
+            width: 15px;
+            height: 15px;
+            border-radius: 50%;
+            background: var(--accent);
+            border: 2.5px solid #fff;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+        }
+
+        .player-controls {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .player-btns {
+            display: flex;
+            gap: 8px;
+        }
+
+        .pill-btn {
+            height: 34px;
+            padding: 0 12px;
+            border-radius: 11px;
+            border: 1px solid var(--border);
+            background: var(--card);
+            color: var(--text);
+            font-family: inherit;
+            font-size: 0.84rem;
+            font-weight: 800;
+            cursor: pointer;
+        }
+
+        .pill-btn.active {
+            background: var(--accent-soft);
+            border-color: var(--accent);
+            color: var(--accent-dark);
+        }
+
+        .time-text {
+            font-size: 0.82rem;
+            font-weight: 800;
+            color: var(--muted);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .tabs {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 6px;
+            background: var(--soft);
+            padding: 5px;
+            border-radius: 16px;
+            border: 1px solid var(--border);
+            margin-bottom: 14px;
+        }
+
+        .tab-btn {
+            padding: 9px 4px;
+            border: none;
+            border-radius: 12px;
+            background: transparent;
+            color: var(--muted);
+            font-family: inherit;
+            font-size: 0.84rem;
+            font-weight: 800;
+            cursor: pointer;
+        }
+
+        .tab-btn.active {
+            background: var(--card);
+            color: var(--accent-dark);
+            box-shadow: 0 3px 10px rgba(91, 62, 49, 0.08);
+        }
+
+        .panel {
+            display: none;
+            background: var(--soft);
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            padding: 14px;
+            margin-bottom: 16px;
+        }
+
+        .panel.active {
+            display: block;
+        }
+
+        .chip-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 7px;
+        }
+
+        .chip {
+            padding: 7px 12px;
+            border-radius: 11px;
+            border: 1px solid var(--border);
+            background: var(--card);
+            color: var(--text);
+            font-family: inherit;
+            font-size: 0.82rem;
+            font-weight: 800;
+            cursor: pointer;
+        }
+
+        .chip.active {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: #fff;
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .slider-box {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 13px;
+            padding: 10px 12px;
+        }
+
+        .slider-box label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.82rem;
+            font-weight: 800;
+            margin-bottom: 5px;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            accent-color: var(--accent);
+            cursor: pointer;
+        }
+
+        .text-box {
+            width: 100%;
+            padding: 10px 13px;
+            border-radius: 13px;
+            border: 1px solid var(--border);
+            background: var(--card);
+            color: var(--text);
+            font-family: inherit;
+            font-size: 0.92rem;
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+
+        .color-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .dot {
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            border: 2px solid var(--border);
+            cursor: pointer;
+        }
+
+        .dot.active {
+            transform: scale(1.18);
+            border-color: var(--accent);
+        }
+
+        .save-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .quality-select {
+            padding: 10px 12px;
+            border-radius: 13px;
+            border: 1px solid var(--border);
+            background: var(--soft);
+            color: var(--text);
+            font-family: inherit;
+            font-size: 0.86rem;
+            font-weight: 800;
+        }
+
+        .progress-box,
+        .result-box {
+            display: none;
+            margin-top: 14px;
+            padding: 16px;
+            border-radius: 18px;
+            background: var(--soft);
+            border: 1px solid var(--border);
+            text-align: center;
+        }
+
+        .progress-box.active,
+        .result-box.active {
+            display: block;
+        }
+
+        .result-box {
+            border: 1.5px solid var(--accent);
+        }
+
+        .bar-track {
+            width: 100%;
+            height: 10px;
+            border-radius: 99px;
+            background: rgba(111, 77, 62, 0.16);
+            overflow: hidden;
+            margin: 10px 0 12px;
+        }
+
+        .bar-fill {
+            width: 0%;
+            height: 100%;
+            background: var(--accent);
+            transition: width 0.12s linear;
+        }
+
+        .result-box video {
+            width: 100%;
+            max-height: 280px;
+            border-radius: 12px;
+            background: #14100e;
+            margin: 10px 0;
+        }
+
+        .toast {
+            display: none;
+            margin-top: 10px;
+            padding: 9px 12px;
+            border-radius: 12px;
+            background: var(--accent-soft);
+            color: var(--accent-dark);
+            font-size: 0.84rem;
+            font-weight: 800;
+            text-align: center;
+        }
+
+        .toast.show {
+            display: block;
+        }
+
+        .privacy {
+            max-width: 780px;
+            margin: 14px auto 0;
+            padding: 12px 16px;
+            border-radius: 16px;
+            background: var(--card);
+            border: 1px solid var(--border);
+            font-size: 0.86rem;
+            font-weight: 700;
+            color: var(--muted);
+            text-align: center;
+        }
+
+        @media (max-width: 580px) {
+            .card {
+                padding: 14px;
+                border-radius: 20px;
+            }
+            .grid-2 {
+                grid-template-columns: 1fr;
+            }
+            .save-bar {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .save-bar .primary-btn {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<header class="topbar">
+    <a href="../index.html" class="brand">
+        <span class="brand-mark">P</span>
+        <span>PikaTools</span>
+    </a>
+    <a href="../index.html" class="back-btn">← All Tools</a>
+</header>
+
+<main class="wrap">
+    <div class="intro">
+        <h1>Video Editor</h1>
+        <p>Crop, trim, adjust speed, apply filters, or add text — right in your browser.</p>
+    </div>
+
+    <div class="card">
+        <video id="srcVideo" playsinline crossorigin="anonymous" style="display:none;"></video>
+        <input type="file" id="fileInput" accept="video/mp4,video/webm,video/quicktime,video/*" hidden>
+
+        <div class="drop-zone" id="dropZone">
+            <div class="cozy-pill-tag">✦ Cozy Studio • Browser Only</div>
+            <div class="cozy-icon-badge" aria-hidden="true">
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="2" y="4" width="20" height="16" rx="4"></rect>
+                    <polygon points="10 9 15 12 10 15 10 9" fill="currentColor" stroke="none"></polygon>
+                </svg>
+            </div>
+            <h2>Drop your video here</h2>
+            <p>MP4, WebM or MOV • Fast &amp; private on your device</p>
+            <div class="btn-row">
+                <button type="button" class="primary-btn" id="pickBtn">🎬 Choose Video</button>
+                <button type="button" class="secondary-btn" id="sampleBtn">✨ Try Sample</button>
+            </div>
+            <div class="cozy-mini-pills" aria-hidden="true">
+                <span>✂️ Crop</span>
+                <span>🎞️ Trim</span>
+                <span>⚡ Speed</span>
+                <span>🎨 Filters</span>
+            </div>
+        </div>
+
+        <div class="workspace" id="workspace">
+            <div class="top-meta">
+                <span class="file-name" id="fileName">video.mp4</span>
+                <button type="button" class="secondary-btn" id="newBtn" style="padding:6px 12px;font-size:0.8rem;">Change Video</button>
+            </div>
+
+            <div class="stage">
+                <canvas id="editorCanvas"></canvas>
+            </div>
+
+            <div class="player-bar">
+                <div class="scrubber" id="scrubber">
+                    <div class="scrubber-track">
+                        <div class="scrubber-active" id="scrubberActive"></div>
+                    </div>
+                    <div class="scrubber-dot" id="scrubberDot"></div>
+                </div>
+                <div class="player-controls">
+                    <div class="player-btns">
+                        <button type="button" class="pill-btn" id="playBtn">▶ Play</button>
+                        <button type="button" class="pill-btn" id="muteBtn">🔊 Sound</button>
+                    </div>
+                    <span class="time-text" id="timeText">00:00.0 / 00:00.0</span>
+                </div>
+            </div>
+
+            <div class="tabs">
+                <button type="button" class="tab-btn active" data-tab="crop">✂️ Crop</button>
+                <button type="button" class="tab-btn" data-tab="trim">🎞️ Trim</button>
+                <button type="button" class="tab-btn" data-tab="look">⚡ Speed &amp; Look</button>
+                <button type="button" class="tab-btn" data-tab="text">✍️ Text</button>
+            </div>
+
+            <div class="panel active" id="panel-crop">
+                <div class="chip-row" style="margin-bottom:10px;" id="ratioChips">
+                    <button type="button" class="chip active" data-ratio="free">Free Crop</button>
+                    <button type="button" class="chip" data-ratio="16:9">16:9</button>
+                    <button type="button" class="chip" data-ratio="9:16">9:16 Reels</button>
+                    <button type="button" class="chip" data-ratio="1:1">1:1 Square</button>
+                    <button type="button" class="chip" data-ratio="4:5">4:5</button>
+                </div>
+                <div class="chip-row">
+                    <button type="button" class="chip active" id="cropModeBtn">✂️ Drag Handles</button>
+                    <button type="button" class="chip" id="previewCropBtn">👁️ Preview Cropped</button>
+                    <button type="button" class="chip" id="rotateBtn">↻ Rotate 90°</button>
+                    <button type="button" class="chip" id="flipBtn">⇄ Flip</button>
+                    <button type="button" class="chip" id="resetCropBtn">Reset</button>
+                </div>
+            </div>
+
+            <div class="panel" id="panel-trim">
+                <div class="grid-2">
+                    <div class="slider-box">
+                        <label><span>Start</span><span id="startLabel">00:00.0</span></label>
+                        <input type="range" id="startRange" min="0" max="10" step="0.1" value="0">
+                    </div>
+                    <div class="slider-box">
+                        <label><span>End</span><span id="endLabel">00:10.0</span></label>
+                        <input type="range" id="endRange" min="0.3" max="10" step="0.1" value="10">
+                    </div>
+                </div>
+                <div class="chip-row" id="trimPresets">
+                    <button type="button" class="chip active" data-preset="full">Full</button>
+                    <button type="button" class="chip" data-preset="30">30s Status</button>
+                    <button type="button" class="chip" data-preset="60">60s Shorts</button>
+                </div>
+            </div>
+
+            <div class="panel" id="panel-look">
+                <div class="chip-row" id="speedChips" style="margin-bottom:10px;">
+                    <button type="button" class="chip" data-speed="0.5">0.5x</button>
+                    <button type="button" class="chip active" data-speed="1">1x</button>
+                    <button type="button" class="chip" data-speed="1.5">1.5x</button>
+                    <button type="button" class="chip" data-speed="2">2x</button>
+                </div>
+                <div class="chip-row" id="filterChips">
+                    <button type="button" class="chip active" data-filter="none">Original</button>
+                    <button type="button" class="chip" data-filter="warm">Warm</button>
+                    <button type="button" class="chip" data-filter="cinema">Cinema</button>
+                    <button type="button" class="chip" data-filter="vibrant">Vibrant</button>
+                    <button type="button" class="chip" data-filter="bw">B&amp;W</button>
+                </div>
+            </div>
+
+            <div class="panel" id="panel-text">
+                <input type="text" class="text-box" id="textInput" placeholder="Type text to show on video (drag on video to move)..." maxlength="60">
+                <div class="color-row" id="colorRow">
+                    <button type="button" class="dot active" data-color="#ffffff" style="background:#ffffff;"></button>
+                    <button type="button" class="dot" data-color="#ffd166" style="background:#ffd166;"></button>
+                    <button type="button" class="dot" data-color="#ff8fa3" style="background:#ff8fa3;"></button>
+                    <button type="button" class="dot" data-color="#8ce99a" style="background:#8ce99a;"></button>
+                    <button type="button" class="dot" data-color="#1e1916" style="background:#1e1916;"></button>
+                    <button type="button" class="chip" id="clearTextBtn" style="margin-left:auto;">Clear</button>
+                </div>
+            </div>
+
+            <div class="save-bar">
+                <select class="quality-select" id="qualitySelect">
+                    <option value="high">High Quality</option>
+                    <option value="medium" selected>Balanced</option>
+                    <option value="small">Small Size</option>
+                </select>
+                <button type="button" class="primary-btn" id="saveBtn">Save Video</button>
+            </div>
+
+            <div class="progress-box" id="progressBox">
+                <strong id="progressText">Saving video... 0%</strong>
+                <div class="bar-track"><div class="bar-fill" id="barFill"></div></div>
+                <button type="button" class="secondary-btn" id="cancelBtn" style="padding:7px 14px;font-size:0.82rem;">Cancel</button>
+            </div>
+
+            <div class="result-box" id="resultBox">
+                <strong id="resultInfo">Ready!</strong>
+                <video id="outVideo" controls playsinline></video>
+                <div class="btn-row">
+                    <a id="downloadBtn" class="primary-btn" download="edited-video.webm" style="text-decoration:none;">Download Video</a>
+                    <button type="button" class="secondary-btn" id="backEditBtn">Edit Again</button>
+                </div>
+            </div>
+
+            <div class="toast" id="toast"></div>
+        </div>
+    </div>
+
+    <div class="privacy">🔒 100% Private — Videos stay on your device.</div>
+</main>
+
+<script>
+(() => {
+    "use strict";
+
+    window.addEventListener("DOMContentLoaded", () => {
+        if (!document.getElementById("pikaThemeToggle")) {
+            const topbar = document.querySelector(".topbar");
+            if (topbar) {
+                const btn = document.createElement("button");
+                btn.type = "button";
+                btn.className = "fallback-theme-btn";
+                btn.textContent = "🌙 Night";
+                btn.addEventListener("click", () => {
+                    const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+                    if (isDark) {
+                        document.documentElement.removeAttribute("data-theme");
+                        btn.textContent = "🌙 Night";
+                    } else {
+                        document.documentElement.setAttribute("data-theme", "dark");
+                        btn.textContent = "☀️ Day";
+                    }
+                });
+                topbar.appendChild(btn);
+            }
+        }
+    });
+
+    const srcVideo = document.getElementById("srcVideo");
+    const fileInput = document.getElementById("fileInput");
+    const dropZone = document.getElementById("dropZone");
+    const pickBtn = document.getElementById("pickBtn");
+    const sampleBtn = document.getElementById("sampleBtn");
+    const newBtn = document.getElementById("newBtn");
+    const workspace = document.getElementById("workspace");
+    const fileNameEl = document.getElementById("fileName");
+
+    const canvas = document.getElementById("editorCanvas");
+    const ctx = canvas.getContext("2d");
+
+    const stageCanvas = document.createElement("canvas");
+    const stageCtx = stageCanvas.getContext("2d");
+
+    const scrubber = document.getElementById("scrubber");
+    const scrubberActive = document.getElementById("scrubberActive");
+    const scrubberDot = document.getElementById("scrubberDot");
+    const playBtn = document.getElementById("playBtn");
+    const muteBtn = document.getElementById("muteBtn");
+    const timeText = document.getElementById("timeText");
+
+    const startRange = document.getElementById("startRange");
+    const endRange = document.getElementById("endRange");
+    const startLabel = document.getElementById("startLabel");
+    const endLabel = document.getElementById("endLabel");
+
+    const textInput = document.getElementById("textInput");
+    const qualitySelect = document.getElementById("qualitySelect");
+    const saveBtn = document.getElementById("saveBtn");
+    const progressBox = document.getElementById("progressBox");
+    const progressText = document.getElementById("progressText");
+    const barFill = document.getElementById("barFill");
+    const cancelBtn = document.getElementById("cancelBtn");
+
+    const resultBox = document.getElementById("resultBox");
+    const resultInfo = document.getElementById("resultInfo");
+    const outVideo = document.getElementById("outVideo");
+    const downloadBtn = document.getElementById("downloadBtn");
+    const backEditBtn = document.getElementById("backEditBtn");
+    const toast = document.getElementById("toast");
+
+    const state = {
+        duration: 0,
+        trimStart: 0,
+        trimEnd: 0,
+        rotation: 0,
+        flipped: false,
+        crop: { x: 0, y: 0, w: 1, h: 1 },
+        lockedRatio: null,
+        editingCrop: true,
+        activeHandle: null,
+        dragStart: null,
+        cropStart: null,
+        speed: 1,
+        filter: "none",
+        muted: false,
+        caption: "",
+        captionX: 0.5,
+        captionY: 0.85,
+        captionColor: "#ffffff",
+        draggingText: false,
+        exporting: false,
+        abortExport: false,
+        srcUrl: null,
+        outUrl: null,
+        baseName: "video"
+    };
+
+    let rafId = null;
+    let audioCtx = null;
+    let mediaSrcNode = null;
+    let audioDestNode = null;
+
+    function roundRectPath(c, x, y, w, h, r) {
+        const rad = Math.min(r, w / 2, h / 2);
+        c.beginPath();
+        c.moveTo(x + rad, y);
+        c.arcTo(x + w, y, x + w, y + h, rad);
+        c.arcTo(x + w, y + h, x, y + h, rad);
+        c.arcTo(x, y + h, x, y, rad);
+        c.arcTo(x, y, x + w, y, rad);
+        c.closePath();
+    }
+
+    function notify(msg) {
+        toast.textContent = msg;
+        toast.classList.add("show");
+        clearTimeout(notify._t);
+        notify._t = setTimeout(() => toast.classList.remove("show"), 3000);
+    }
+
+    function fmt(sec) {
+        if (!Number.isFinite(sec) || sec < 0) sec = 0;
+        const m = Math.floor(sec / 60);
+        const s = Math.floor(sec % 60);
+        const d = Math.floor((sec % 1) * 10);
+        return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}.${d}`;
+    }
+
+    function getMime() {
+        const list = [
+            "video/mp4;codecs=avc1,mp4a.40.2",
+            "video/mp4",
+            "video/webm;codecs=vp9,opus",
+            "video/webm;codecs=vp8,opus",
+            "video/webm"
+        ];
+        for (const m of list) {
+            if (window.MediaRecorder && MediaRecorder.isTypeSupported(m)) return m;
+        }
+        return "";
+    }
+
+    async function makeSampleClip() {
+        const c = document.createElement("canvas");
+        c.width = 640;
+        c.height = 360;
+        const g = c.getContext("2d");
+        const stream = c.captureStream(30);
+        const rec = new MediaRecorder(stream, { mimeType: getMime() });
+        const chunks = [];
+        rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
+        const done = new Promise((res) => { rec.onstop = () => res(new Blob(chunks, { type: rec.mimeType || "video/webm" })); });
+
+        rec.start();
+        for (let i = 0; i < 60; i++) {
+            const p = i / 60;
+            const grad = g.createLinearGradient(0, 0, 640, 360);
+            grad.addColorStop(0, `hsl(${20 + p * 60}, 85%, 60%)`);
+            grad.addColorStop(1, `hsl(${330 - p * 50}, 72%, 44%)`);
+            g.fillStyle = grad;
+            g.fillRect(0, 0, 640, 360);
+
+            for (let k = 0; k < 5; k++) {
+                g.beginPath();
+                g.arc(100 + k * 110, 180 + Math.sin(p * Math.PI * 2 + k) * 75, 32, 0, Math.PI * 2);
+                g.fillStyle = "rgba(255,255,255,0.28)";
+                g.fill();
+            }
+            await new Promise((r) => setTimeout(r, 22));
+        }
+        rec.stop();
+        return done;
+    }
+
+    function loadVideo(blob, name) {
+        if (state.srcUrl) URL.revokeObjectURL(state.srcUrl);
+        state.srcUrl = URL.createObjectURL(blob);
+        state.baseName = (name || "video").replace(/\.[^/.]+$/, "");
+        fileNameEl.textContent = name || "sample.webm";
+
+        srcVideo.src = state.srcUrl;
+        srcVideo.load();
+
+        srcVideo.onloadedmetadata = () => {
+            const d = srcVideo.duration;
+            state.duration = Number.isFinite(d) && d > 0 ? d : 2.0;
+            state.trimStart = 0;
+            state.trimEnd = state.duration;
+            state.rotation = 0;
+            state.flipped = false;
+            state.crop = { x: 0, y: 0, w: 1, h: 1 };
+            state.lockedRatio = null;
+            state.editingCrop = true;
+            state.caption = "";
+            textInput.value = "";
+
+            startRange.max = state.duration.toFixed(1);
+            startRange.value = 0;
+            endRange.max = state.duration.toFixed(1);
+            endRange.value = state.duration.toFixed(1);
+            syncTrimUI();
+
+            dropZone.style.display = "none";
+            resultBox.classList.remove("active");
+            progressBox.classList.remove("active");
+            workspace.classList.add("active");
+
+            srcVideo.currentTime = 0;
+            srcVideo.muted = state.muted;
+            srcVideo.playbackRate = state.speed;
+            syncCropButtons();
+            loop();
+        };
+    }
+
+    function filterCss() {
+        if (state.filter === "warm") return "sepia(24%) saturate(125%) brightness(103%)";
+        if (state.filter === "cinema") return "contrast(118%) saturate(88%) brightness(96%)";
+        if (state.filter === "vibrant") return "saturate(148%) contrast(108%)";
+        if (state.filter === "bw") return "grayscale(100%) contrast(122%)";
+        return "none";
+    }
+
+    function renderStageSource() {
+        const vw = srcVideo.videoWidth || 640;
+        const vh = srcVideo.videoHeight || 360;
+        const rot = state.rotation % 180 !== 0;
+        const ew = rot ? vh : vw;
+        const eh = rot ? vw : vh;
+
+        const scale = Math.min(1, 960 / Math.max(ew, eh));
+        const sw = Math.max(2, Math.round((ew * scale) / 2) * 2);
+        const sh = Math.max(2, Math.round((eh * scale) / 2) * 2);
+
+        if (stageCanvas.width !== sw || stageCanvas.height !== sh) {
+            stageCanvas.width = sw;
+            stageCanvas.height = sh;
+        }
+
+        stageCtx.save();
+        stageCtx.clearRect(0, 0, sw, sh);
+        stageCtx.filter = filterCss();
+        stageCtx.translate(sw / 2, sh / 2);
+        stageCtx.rotate((state.rotation * Math.PI) / 180);
+        if (state.flipped) stageCtx.scale(-1, 1);
+
+        const drawW = rot ? sh : sw;
+        const drawH = rot ? sw : sh;
+        if (srcVideo.readyState >= 2) {
+            stageCtx.drawImage(srcVideo, -drawW / 2, -drawH / 2, drawW, drawH);
+        }
+        stageCtx.restore();
+        return { sw, sh };
+    }
+
+    function drawCropOverlay(cw, ch) {
+        const { x, y, w, h } = state.crop;
+        const rx = x * cw;
+        const ry = y * ch;
+        const rw = w * cw;
+        const rh = h * ch;
+
+        ctx.save();
+        ctx.fillStyle = "rgba(0, 0, 0, 0.56)";
+        ctx.fillRect(0, 0, cw, ry);
+        ctx.fillRect(0, ry + rh, cw, ch - (ry + rh));
+        ctx.fillRect(0, ry, rx, rh);
+        ctx.fillRect(rx + rw, ry, cw - (rx + rw), rh);
+
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 2.5;
+        ctx.strokeRect(rx, ry, rw, rh);
+
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.3)";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(rx + rw / 3, ry); ctx.lineTo(rx + rw / 3, ry + rh);
+        ctx.moveTo(rx + (2 * rw) / 3, ry); ctx.lineTo(rx + (2 * rw) / 3, ry + rh);
+        ctx.moveTo(rx, ry + rh / 3); ctx.lineTo(rx + rw, ry + rh / 3);
+        ctx.moveTo(rx, ry + (2 * rh) / 3); ctx.lineTo(rx + rw, ry + (2 * rh) / 3);
+        ctx.stroke();
+
+        ctx.fillStyle = "#ee8c5d";
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 2;
+
+        const barLong = Math.min(42, rw * 0.4);
+        const barVert = Math.min(42, rh * 0.4);
+        const thick = 8;
+
+        drawPill(rx + rw / 2 - barLong / 2, ry - thick / 2, barLong, thick);
+        drawPill(rx + rw / 2 - barLong / 2, ry + rh - thick / 2, barLong, thick);
+        drawPill(rx - thick / 2, ry + rh / 2 - barVert / 2, thick, barVert);
+        drawPill(rx + rw - thick / 2, ry + rh / 2 - barVert / 2, thick, barVert);
+
+        const corners = [
+            [rx, ry], [rx + rw, ry],
+            [rx, ry + rh], [rx + rw, ry + rh]
+        ];
+        for (const [cx, cy] of corners) {
+            ctx.beginPath();
+            ctx.arc(cx, cy, 7, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+        }
+        ctx.restore();
+    }
+
+    function drawPill(x, y, w, h) {
+        const r = Math.min(w, h) / 2;
+        roundRectPath(ctx, x, y, w, h, r);
+        ctx.fill();
+        ctx.stroke();
+    }
+
+    function drawCaption(cw, ch) {
+        const txt = state.caption.trim();
+        if (!txt) return;
+        ctx.save();
+        const size = Math.max(18, Math.round(cw * 0.052));
+        ctx.font = `800 ${size}px "Nunito", sans-serif`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+
+        const m = ctx.measureText(txt);
+        const bw = m.width + size * 1.1;
+        const bh = size * 1.65;
+        const tx = state.captionX * cw;
+        const ty = state.captionY * ch;
+
+        ctx.fillStyle = "rgba(25, 19, 16, 0.72)";
+        roundRectPath(ctx, tx - bw / 2, ty - bh / 2, bw, bh, bh / 2);
+        ctx.fill();
+
+        ctx.fillStyle = state.captionColor;
+        ctx.fillText(txt, tx, ty);
+        ctx.restore();
+    }
+
+    function drawFrame() {
+        const { sw, sh } = renderStageSource();
+        const showHandles = state.editingCrop && !state.exporting;
+
+        if (showHandles) {
+            if (canvas.width !== sw || canvas.height !== sh) {
+                canvas.width = sw;
+                canvas.height = sh;
+            }
+            ctx.clearRect(0, 0, sw, sh);
+            ctx.drawImage(stageCanvas, 0, 0);
+            drawCaption(sw, sh);
+            drawCropOverlay(sw, sh);
+        } else {
+            const sx = Math.round(state.crop.x * sw);
+            const sy = Math.round(state.crop.y * sh);
+            const cw = Math.max(16, Math.round((state.crop.w * sw) / 2) * 2);
+            const ch = Math.max(16, Math.round((state.crop.h * sh) / 2) * 2);
+
+            if (canvas.width !== cw || canvas.height !== ch) {
+                canvas.width = cw;
+                canvas.height = ch;
+            }
+            ctx.clearRect(0, 0, cw, ch);
+            ctx.drawImage(stageCanvas, sx, sy, cw, ch, 0, 0, cw, ch);
+            drawCaption(cw, ch);
+        }
+    }
+
+    function loop() {
+        cancelAnimationFrame(rafId);
+        const step = () => {
+            drawFrame();
+            const cur = srcVideo.currentTime || 0;
+            const dur = state.duration || 1;
+            timeText.textContent = `${fmt(cur)} / ${fmt(dur)}`;
+            scrubberDot.style.left = `${Math.min(100, Math.max(0, (cur / dur) * 100))}%`;
+
+            if (!state.exporting && !srcVideo.paused) {
+                if (cur >= state.trimEnd || cur < state.trimStart - 0.05) {
+                    srcVideo.currentTime = state.trimStart;
+                }
+            }
+            rafId = requestAnimationFrame(step);
+        };
+        rafId = requestAnimationFrame(step);
+    }
+
+    function normPt(clientX, clientY) {
+        const r = canvas.getBoundingClientRect();
+        return {
+            x: Math.min(1, Math.max(0, (clientX - r.left) / r.width)),
+            y: Math.min(1, Math.max(0, (clientY - r.top) / r.height))
+        };
+    }
+
+    function detectCropHandle(p) {
+        const { x, y, w, h } = state.crop;
+        const tol = 0.075;
+        const nearL = Math.abs(p.x - x) < tol;
+        const nearR = Math.abs(p.x - (x + w)) < tol;
+        const nearT = Math.abs(p.y - y) < tol;
+        const nearB = Math.abs(p.y - (y + h)) < tol;
+        const inX = p.x >= x - tol && p.x <= x + w + tol;
+        const inY = p.y >= y - tol && p.y <= y + h + tol;
+
+        if (nearT && nearL) return "tl";
+        if (nearT && nearR) return "tr";
+        if (nearB && nearL) return "bl";
+        if (nearB && nearR) return "br";
+        if (nearB && inX) return "bottom";
+        if (nearT && inX) return "top";
+        if (nearL && inY) return "left";
+        if (nearR && inY) return "right";
+        if (p.x > x && p.x < x + w && p.y > y && p.y < y + h) return "move";
+        return null;
+    }
+
+    function onPointerDown(clientX, clientY) {
+        const p = normPt(clientX, clientY);
+        if (state.editingCrop) {
+            const handle = detectCropHandle(p);
+            if (handle) {
+                state.activeHandle = handle;
+                state.dragStart = p;
+                state.cropStart = { ...state.crop };
+                return;
+            }
+        }
+        if (state.caption.trim()) {
+            if (Math.abs(p.x - state.captionX) < 0.3 && Math.abs(p.y - state.captionY) < 0.15) {
+                state.draggingText = true;
+                state.captionX = p.x;
+                state.captionY = p.y;
+            }
+        }
+    }
+
+    function onPointerMove(clientX, clientY) {
+        const p = normPt(clientX, clientY);
+        if (state.draggingText) {
+            state.captionX = Math.min(0.92, Math.max(0.08, p.x));
+            state.captionY = Math.min(0.92, Math.max(0.08, p.y));
+            return;
+        }
+        if (!state.activeHandle || !state.cropStart) return;
+
+        const dx = p.x - state.dragStart.x;
+        const dy = p.y - state.dragStart.y;
+        const s = state.cropStart;
+        const minSize = 0.14;
+        let { x, y, w, h } = s;
+
+        if (state.activeHandle === "move") {
+            x = Math.min(1 - w, Math.max(0, s.x + dx));
+            y = Math.min(1 - h, Math.max(0, s.y + dy));
+        } else {
+            if (state.activeHandle.includes("l")) {
+                const nx = Math.min(s.x + s.w - minSize, Math.max(0, s.x + dx));
+                w = s.x + s.w - nx;
+                x = nx;
+            }
+            if (state.activeHandle.includes("r") || state.activeHandle === "right") {
+                w = Math.min(1 - s.x, Math.max(minSize, s.w + dx));
+            }
+            if (state.activeHandle.includes("t") || state.activeHandle === "top") {
+                const ny = Math.min(s.y + s.h - minSize, Math.max(0, s.y + dy));
+                h = s.y + s.h - ny;
+                y = ny;
+            }
+            if (state.activeHandle.includes("b") || state.activeHandle === "bottom") {
+                h = Math.min(1 - s.y, Math.max(minSize, s.h + dy));
+            }
+        }
+
+        state.crop = { x, y, w, h };
+    }
+
+    function onPointerUp() {
+        state.activeHandle = null;
+        state.draggingText = false;
+    }
+
+    canvas.addEventListener("mousedown", (e) => onPointerDown(e.clientX, e.clientY));
+    window.addEventListener("mousemove", (e) => onPointerMove(e.clientX, e.clientY));
+    window.addEventListener("mouseup", onPointerUp);
+
+    canvas.addEventListener("touchstart", (e) => {
+        if (e.touches[0]) onPointerDown(e.touches[0].clientX, e.touches[0].clientY);
+    }, { passive: true });
+    canvas.addEventListener("touchmove", (e) => {
+        if ((state.activeHandle || state.draggingText) && e.touches[0]) {
+            e.preventDefault();
+            onPointerMove(e.touches[0].clientX, e.touches[0].clientY);
+        }
+    }, { passive: false });
+    canvas.addEventListener("touchend", onPointerUp);
+
+    function applyAspectRatio(ratioStr) {
+        const sw = stageCanvas.width || 640;
+        const sh = stageCanvas.height || 360;
+        if (ratioStr === "free") {
+            state.lockedRatio = null;
+            return;
+        }
+        const [rw, rh] = ratioStr.split(":").map(Number);
+        const target = rw / rh;
+        const current = sw / sh;
+        let w = 1;
+        let h = 1;
+        if (current > target) {
+            w = target / current;
+        } else {
+            h = current / target;
+        }
+        state.crop = {
+            x: (1 - w) / 2,
+            y: (1 - h) / 2,
+            w,
+            h
+        };
+    }
+
+    function syncCropButtons() {
+        document.getElementById("cropModeBtn").classList.toggle("active", state.editingCrop);
+        document.getElementById("previewCropBtn").classList.toggle("active", !state.editingCrop);
+    }
+
+    document.querySelectorAll("#ratioChips .chip").forEach((btn) => {
+        btn.addEventListener("click", () => {
+            document.querySelectorAll("#ratioChips .chip").forEach((b) => b.classList.remove("active"));
+            btn.classList.add("active");
+            state.editingCrop = true;
+            syncCropButtons();
+            applyAspectRatio(btn.dataset.ratio);
+        });
+    });
+
+    document.getElementById("cropModeBtn").addEventListener("click", () => {
+        state.editingCrop = true;
+        syncCropButtons();
+    });
+
+    document.getElementById("previewCropBtn").addEventListener("click", () => {
+        state.editingCrop = false;
+        syncCropButtons();
+    });
+
+    document.getElementById("rotateBtn").addEventListener("click", () => {
+        state.rotation = (state.rotation + 90) % 360;
+    });
+
+    document.getElementById("flipBtn").addEventListener("click", () => {
+        state.flipped = !state.flipped;
+    });
+
+    document.getElementById("resetCropBtn").addEventListener("click", () => {
+        state.crop = { x: 0, y: 0, w: 1, h: 1 };
+        state.rotation = 0;
+        state.flipped = false;
+        state.editingCrop = true;
+        syncCropButtons();
+        document.querySelectorAll("#ratioChips .chip").forEach((b) => {
+            b.classList.toggle("active", b.dataset.ratio === "free");
+        });
+    });
+
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+            document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+            document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active"));
+            btn.classList.add("active");
+            document.getElementById(`panel-${btn.dataset.tab}`).classList.add("active");
+
+            state.editingCrop = btn.dataset.tab === "crop";
+            syncCropButtons();
+        });
+    });
+
+    pickBtn.addEventListener("click", (e) => { e.stopPropagation(); fileInput.click(); });
+    newBtn.addEventListener("click", () => fileInput.click());
+    dropZone.addEventListener("click", () => fileInput.click());
+
+    dropZone.addEventListener("dragover", (e) => { e.preventDefault(); dropZone.classList.add("dragging"); });
+    dropZone.addEventListener("dragleave", () => dropZone.classList.remove("dragging"));
+    dropZone.addEventListener("drop", (e) => {
+        e.preventDefault();
+        dropZone.classList.remove("dragging");
+        const f = e.dataTransfer.files && e.dataTransfer.files[0];
+        if (f && f.type.startsWith("video/")) loadVideo(f, f.name);
+        else notify("Please select an MP4, WebM, or MOV video.");
+    });
+
+    fileInput.addEventListener("change", () => {
+        if (fileInput.files && fileInput.files[0]) loadVideo(fileInput.files[0], fileInput.files[0].name);
+    });
+
+    sampleBtn.addEventListener("click", async (e) => {
+        e.stopPropagation();
+        sampleBtn.disabled = true;
+        sampleBtn.textContent = "Loading...";
+        try {
+            const blob = await makeSampleClip();
+            loadVideo(blob, "sample-clip.webm");
+        } catch (_) {
+            notify("Unable to create sample clip.");
+        } finally {
+            sampleBtn.disabled = false;
+            sampleBtn.textContent = "✨ Try Sample";
+        }
+    });
+
+    playBtn.addEventListener("click", async () => {
+        if (srcVideo.paused) {
+            if (srcVideo.currentTime >= state.trimEnd - 0.05) srcVideo.currentTime = state.trimStart;
+            await srcVideo.play();
+            playBtn.textContent = "⏸ Pause";
+        } else {
+            srcVideo.pause();
+            playBtn.textContent = "▶ Play";
+        }
+    });
+
+    srcVideo.addEventListener("pause", () => { playBtn.textContent = "▶ Play"; });
+    srcVideo.addEventListener("play", () => { playBtn.textContent = "⏸ Pause"; });
+
+    muteBtn.addEventListener("click", () => {
+        state.muted = !state.muted;
+        srcVideo.muted = state.muted;
+        muteBtn.textContent = state.muted ? "🔇 Muted" : "🔊 Sound";
+        muteBtn.classList.toggle("active", state.muted);
+    });
+
+    function seek(clientX) {
+        const r = scrubber.getBoundingClientRect();
+        const ratio = Math.min(1, Math.max(0, (clientX - r.left) / r.width));
+        srcVideo.currentTime = ratio * state.duration;
+    }
+
+    scrubber.addEventListener("click", (e) => seek(e.clientX));
+    scrubber.addEventListener("touchmove", (e) => { if (e.touches[0]) seek(e.touches[0].clientX); }, { passive: true });
+
+    function syncTrimUI() {
+        const s = parseFloat(startRange.value);
+        const e = parseFloat(endRange.value);
+        state.trimStart = s;
+        state.trimEnd = e;
+        startLabel.textContent = fmt(s);
+        endLabel.textContent = fmt(e);
+        const d = state.duration || 1;
+        scrubberActive.style.left = `${(s / d) * 100}%`;
+        scrubberActive.style.width = `${Math.max(2, ((e - s) / d) * 100)}%`;
+    }
+
+    startRange.addEventListener("input", () => {
+        if (parseFloat(startRange.value) >= state.trimEnd - 0.2) {
+            startRange.value = Math.max(0, state.trimEnd - 0.2).toFixed(1);
+        }
+        srcVideo.currentTime = parseFloat(startRange.value);
+        syncTrimUI();
+    });
+
+    endRange.addEventListener("input", () => {
+        if (parseFloat(endRange.value) <= state.trimStart + 0.2) {
+            endRange.value = Math.min(state.duration, state.trimStart + 0.2).toFixed(1);
+        }
+        srcVideo.currentTime = parseFloat(endRange.value);
+        syncTrimUI();
+    });
+
+    document.querySelectorAll("#trimPresets .chip").forEach((btn) => {
+        btn.addEventListener("click", () => {
+            document.querySelectorAll("#trimPresets .chip").forEach((b) => b.classList.remove("active"));
+            btn.classList.add("active");
+            const p = btn.dataset.preset;
+            startRange.value = 0;
+            endRange.value = (p === "full" ? state.duration : Math.min(state.duration, Number(p))).toFixed(1);
+            syncTrimUI();
+            srcVideo.currentTime = 0;
+        });
+    });
+
+    document.querySelectorAll("#speedChips .chip").forEach((btn) => {
+        btn.addEventListener("click", () => {
+            document.querySelectorAll("#speedChips .chip").forEach((b) => b.classList.remove("active"));
+            btn.classList.add("active");
+            state.speed = parseFloat(btn.dataset.speed);
+            srcVideo.playbackRate = state.speed;
+        });
+    });
+
+    document.querySelectorAll("#filterChips .chip").forEach((btn) => {
+        btn.addEventListener("click", () => {
+            document.querySelectorAll("#filterChips .chip").forEach((b) => b.classList.remove("active"));
+            btn.classList.add("active");
+            state.filter = btn.dataset.filter;
+        });
+    });
+
+    textInput.addEventListener("input", () => { state.caption = textInput.value; });
+    document.getElementById("clearTextBtn").addEventListener("click", () => {
+        textInput.value = "";
+        state.caption = "";
+    });
+
+    document.querySelectorAll("#colorRow .dot").forEach((dot) => {
+        dot.addEventListener("click", () => {
+            document.querySelectorAll("#colorRow .dot").forEach((d) => d.classList.remove("active"));
+            dot.classList.add("active");
+            state.captionColor = dot.dataset.color;
+        });
+    });
+
+    saveBtn.addEventListener("click", async () => {
+        if (state.exporting) return;
+        const mime = getMime();
+        if (!mime || !canvas.captureStream) {
+            notify("Video export is not supported in this browser.");
+            return;
+        }
+
+        state.exporting = true;
+        state.abortExport = false;
+        saveBtn.disabled = true;
+        resultBox.classList.remove("active");
+        progressBox.classList.add("active");
+        barFill.style.width = "0%";
+        progressText.textContent = "Saving video... 0%";
+
+        drawFrame();
+        srcVideo.pause();
+        srcVideo.currentTime = state.trimStart;
+        srcVideo.playbackRate = state.speed;
+
+        await new Promise((r) => {
+            const done = () => { srcVideo.removeEventListener("seeked", done); r(); };
+            srcVideo.addEventListener("seeked", done);
+            setTimeout(r, 200);
+        });
+
+        const stream = canvas.captureStream(30);
+        const tracks = [...stream.getVideoTracks()];
+
+        if (!state.muted) {
+            try {
+                if (!audioCtx) {
+                    const AC = window.AudioContext || window.webkitAudioContext;
+                    audioCtx = new AC();
+                    mediaSrcNode = audioCtx.createMediaElementSource(srcVideo);
+                    audioDestNode = audioCtx.createMediaStreamDestination();
+                    mediaSrcNode.connect(audioDestNode);
+                    mediaSrcNode.connect(audioCtx.destination);
+                }
+                if (audioCtx.state === "suspended") await audioCtx.resume();
+                const aTracks = audioDestNode.stream.getAudioTracks();
+                if (aTracks.length) tracks.push(aTracks[0]);
+            } catch (_) {}
+        }
+
+        const rates = { high: 4200000, medium: 2200000, small: 1000000 };
+        const rec = new MediaRecorder(new MediaStream(tracks), {
+            mimeType: mime,
+            videoBitsPerSecond: rates[qualitySelect.value] || 2200000
+        });
+        const chunks = [];
+        rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+
+        const clipLen = Math.max(0.2, state.trimEnd - state.trimStart);
+        const timer = setInterval(() => {
+            if (state.abortExport) {
+                clearInterval(timer);
+                if (rec.state !== "inactive") rec.stop();
+                srcVideo.pause();
+                return;
+            }
+            const pct = Math.min(99, Math.round(((srcVideo.currentTime - state.trimStart) / clipLen) * 100));
+            barFill.style.width = `${Math.max(0, pct)}%`;
+            progressText.textContent = `Saving video... ${Math.max(0, pct)}%`;
+
+            if (srcVideo.currentTime >= state.trimEnd - 0.04 || srcVideo.ended) {
+                clearInterval(timer);
+                barFill.style.width = "100%";
+                progressText.textContent = "Saving video... 100%";
+                if (rec.state !== "inactive") rec.stop();
+                srcVideo.pause();
+            }
+        }, 70);
+
+        rec.onstop = () => {
+            clearInterval(timer);
+            state.exporting = false;
+            saveBtn.disabled = false;
+            progressBox.classList.remove("active");
+
+            if (state.abortExport) {
+                notify("Cancelled.");
+                return;
+            }
+
+            const blob = new Blob(chunks, { type: mime });
+            if (state.outUrl) URL.revokeObjectURL(state.outUrl);
+            state.outUrl = URL.createObjectURL(blob);
+
+            const ext = mime.includes("mp4") ? "mp4" : "webm";
+            const mb = (blob.size / (1024 * 1024)).toFixed(2);
+            outVideo.src = state.outUrl;
+            downloadBtn.href = state.outUrl;
+            downloadBtn.download = `${state.baseName}-edited.${ext}`;
+            resultInfo.textContent = `Ready • ${mb} MB`;
+            resultBox.classList.add("active");
+            resultBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        };
+
+        rec.start(100);
+        srcVideo.muted = state.muted;
+        await srcVideo.play();
+    });
+
+    cancelBtn.addEventListener("click", () => { state.abortExport = true; });
+    backEditBtn.addEventListener("click", () => { resultBox.classList.remove("active"); });
+})();
+</script>
+</body>
+</html>
