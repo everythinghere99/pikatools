@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PikaTools — Dori Bridge</title>
+</head>
+<body>
+<script>
+(function () {
+  "use strict";
+
+  var ALLOWED_ORIGINS = [
+    "https://everythinghere99.github.io",
+    "https://capacitor.localhost",
+    "http://localhost",
+    "http://127.0.0.1",
+    "null"
+  ];
+
+  var PDF_API_URL = "https://pikatools-pdf-backend.pikaboy.blitz.cloud/api/pdf/compress";
+  var MAX_IMAGE_DIM = 4000;
+
+  function isAllowedOrigin(origin) {
+    if (!origin) return true;
+    for (var i = 0; i < ALLOWED_ORIGINS.length; i++) {
+      if (origin === ALLOWED_ORIGINS[i]) return true;
+    }
+    if (/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin)) return true;
+    return false;
+  }
+
+  function loadImageFromBytes(bytes, mime) {
+    return new Promise(function (resolve, reject) {
+      var blob = new Blob([bytes], { type: mime || "image/jpeg" });
+      var url = URL.createObjectURL(blob);
+      var img = new Image();
+      img.onload = function () {
+        URL.revokeObjectURL(url);
+        resolve(img);
+      };
+      img.onerror = function () {
+        URL.revokeObjectURL(url);
+        reject(new Error("Could not decode image."));
+      };
+      img.src = url;
+    });
+  }
+
+  function canvasToBlobAsync(canvas, mime, quality) {
+    return new Promise(function (resolve) {
+      if (typeof quality === "number") {
+        canvas.toBlob(function (b) { resolve(b); }, mime, quality);
+      } else {
+        canvas.toBlob(function (b) { resolve(b); }, mime);
+      }
+    });
+  }
+
+  function renderScaledCanvas(img, targetW, targetH, mime) {
+    var currW = img.naturalWidth || 1;
+    var currH = img.naturalHeight || 1;
+    var source = img;
+
+    while (currW * 0.5 > targetW && currH * 0.5 > targetH) {
+      var nextW = Math.max(targetW, Math.round(currW * 0.5));
+      var nextH = Math.max(targetH, Math.round(currH * 0.5));
+      var stepCv = document.createElement("canvas");
+      stepCv.width = nextW;
+      stepCv.height = nextH;
+      var stepCtx = stepCv.getContext("2d", { alpha: mime !== "image/jpeg" });
+      stepCtx.imageSmoothingEnabled = true;
+      stepCtx.imageSmoothingQuality = "high";
+      stepCtx.drawImage(source, 0, 0, nextW, nextH);
+      source = stepCv;
+      currW = nextW;
+      currH = nextH;
+    }
+
+    var canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(targetW));
+    canvas.height = Math.max(1, Math.round(targetH));
+    var ctx = canvas.getContext("2d", { alpha: mime !== "image/jpeg" });
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+    if (mime === "image/jpeg") {
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+    }
+    ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
+    return canvas;
+  }
+
+  async function createScaledBlob(img, mime, quality, scale) {
+    var w = (img.naturalWidth || 1) * scale;
+    var h = (img.naturalHeight || 1) * scale;
+    var maxSide = Math.max(w, h);
+    if (maxSide > MAX_IMAGE_DIM) {
+      var r = MAX_IMAGE_DIM / maxSide;
+      w *= r;
+      h *= r;
+    }
+    var cv = renderScaledCanvas(img, w, h, mime);
+    var blob = await canvasToBlobAsync(cv, mime, mime === "image/png" ? undefined : quality);
+    cv.width = 0;
+    cv.height = 0;
+    return blob;
+  }
+
+  async function compressImageBytes(bytes, mime, name, targetBytes) {
+    var outMime = (mime === "image/webp" || mime === "image/png") ? mime : "image/jpeg";
+    var img = await loadImageFromBytes(bytes, mime);
+    var bestBlob = null;
+
+    if (outMime !== "image/png") {
+      var low = 0.66;
+      var high = 0.94;
+      for (var i = 0; i < 6; i++) {
+        var q = (low + high) / 2;
+        var b = await createScaledBlob(img, outMime, q, 1);
+        if (b && b.size <= targetBytes) {
+          bestBlob = b;
+          low = q;
+        } else {
+          high = q;
+        }
+      }
+    } else {
+      var png0 = await createScaledBlob(img, outMime, 1, 1);
+      if (png0 && png0.size <= targetBytes) bestBlob = png0;
+    }
+
+    if (!bestBlob || bestBlob.size > targetBytes) {
+      var scale = 0.88;
+      for (var s = 0; s < 12; s++) {
+        if (outMime === "image/png") {
+          var pb = await createScaledBlob(img, outMime, 1, scale);
+          if (pb && pb.size <= targetBytes) { bestBlob = pb; break; }
+        } else {
+          var loQ = 0.70, hiQ = 0.88, localBest = null;
+          for (var j = 0; j < 5; j++) {
+            var q2 = (loQ + hiQ) / 2;
+            var b2 = await createScaledBlob(img, outMime, q2, scale);
+            if (b2 && b2.size <= targetBytes) { localBest = b2; loQ = q2; }
+            else { hiQ = q2; }
+          }
+          if (localBest) { bestBlob = localBest; break; }
+        }
+        scale *= 0.82;
+      }
+    }
+
+    if (!bestBlob) {
+      var fScale = 0.35;
+      for (var k = 0; k < 6; k++) {
+        var fb = await createScaledBlob(img, outMime, 0.52, fScale);
+        if (fb && fb.size <= targetBytes) { bestBlob = fb; break; }
+        fScale *= 0.75;
+      }
+    }
+
+    if (!bestBlob) {
+      bestBlob = await createScaledBlob(img, "image/jpeg", 0.65, 0.45);
+      outMime = "image/jpeg";
+    }
+
+    if (mime === outMime && bytes.byteLength <= targetBytes && bestBlob.size >= bytes.byteLength) {
+      var gentle = await createScaledBlob(img, outMime, 0.86, 1);
+      if (gentle && gentle.size < bytes.byteLength) {
+        bestBlob = gentle;
+      } else {
+        bestBlob = new Blob([bytes], { type: mime });
+      }
+    }
+
+    var ext = outMime === "image/webp" ? "webp" : (outMime === "image/png" ? "png" : "jpg");
+    var base = String(name || "image").replace(/\.[^/.]+$/, "");
+    var buf = await bestBlob.arrayBuffer();
+    return {
+      buffer: buf,
+      mime: bestBlob.type || outMime,
+      name: base + "-compressed." + ext,
+      originalSize: bytes.byteLength,
+      compressedSize: buf.byteLength
+    };
+  }
+
+  async function compressPdfBytes(bytes, name, level, targetBytes) {
+    var lvl = (level === "strong" || level === "light") ? level : "recommended";
+    var file = new File([bytes], name || "document.pdf", { type: "application/pdf" });
+    var serverBlob = null;
+
+    var ctrl = new AbortController();
+    var timer = setTimeout(function () { ctrl.abort(); }, 18000);
+    try {
+      var fd = new FormData();
+      fd.append("file", file, file.name);
+      fd.append("level", lvl);
+      fd.append("quality", lvl);
+      var res = await fetch(PDF_API_URL, { method: "POST", body: fd, signal: ctrl.signal });
+      clearTimeout(timer);
+      if (res.ok) {
+        var b = await res.blob();
+        if (b && b.size > 0 && b.type.indexOf("pdf") !== -1) serverBlob = b;
+      }
+    } catch (_) {
+      clearTimeout(timer);
+    }
+
+    var pdfjsLib = await import("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.4.168/pdf.min.mjs");
+    var pdfLib = await import("https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/+esm");
+    pdfjsLib.GlobalWorkerOptions.workerSrc =
+      "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.4.168/pdf.worker.min.mjs";
+
+    var structuralBlob = null;
+    try {
+      var quickDoc = await pdfLib.PDFDocument.load(bytes.slice(0), { ignoreEncryption: true });
+      var quickBytes = await quickDoc.save({ useObjectStreams: true });
+      structuralBlob = new Blob([quickBytes], { type: "application/pdf" });
+    } catch (_) {}
+
+    var presets = lvl === "strong"
+      ? [{ scale: 1.05, quality: 0.52, maxDim: 1400 }, { scale: 0.85, quality: 0.45, maxDim: 1100 }]
+      : (lvl === "light"
+          ? [{ scale: 1.60, quality: 0.84, maxDim: 2200 }, { scale: 1.25, quality: 0.72, maxDim: 1700 }]
+          : [{ scale: 1.30, quality: 0.68, maxDim: 1800 }, { scale: 1.0, quality: 0.55, maxDim: 1350 }]);
+
+    var bestBlob = serverBlob;
+    if (structuralBlob && (!bestBlob || structuralBlob.size < bestBlob.size)) {
+      bestBlob = structuralBlob;
+    }
+
+    for (var pIdx = 0; pIdx < presets.length; pIdx++) {
+      if (bestBlob && targetBytes && bestBlob.size <= targetBytes) break;
+      var cfg = presets[pIdx];
+      var loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(bytes.slice(0)) });
+      var srcPdf = await loadingTask.promise;
+      var outPdf = await pdfLib.PDFDocument.create();
+
+      for (var p = 1; p <= srcPdf.numPages; p++) {
+        var page = await srcPdf.getPage(p);
+        var vp0 = page.getViewport({ scale: 1 });
+        var scale = cfg.scale;
+        var maxSide = Math.max(vp0.width * scale, vp0.height * scale);
+        if (maxSide > cfg.maxDim) scale = cfg.maxDim / Math.max(vp0.width, vp0.height);
+        var vp = page.getViewport({ scale: scale });
+        var cv = document.createElement("canvas");
+        cv.width = Math.max(1, Math.round(vp.width));
+        cv.height = Math.max(1, Math.round(vp.height));
+        var ctx = cv.getContext("2d", { alpha: false });
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, cv.width, cv.height);
+        await page.render({ canvasContext: ctx, viewport: vp }).promise;
+        var jpgBlob = await canvasToBlobAsync(cv, "image/jpeg", cfg.quality);
+        cv.width = 0; cv.height = 0;
+        if (!jpgBlob) continue;
+        var jpgBytes = new Uint8Array(await jpgBlob.arrayBuffer());
+        var emb = await outPdf.embedJpg(jpgBytes);
+        var np = outPdf.addPage([vp0.width, vp0.height]);
+        np.drawImage(emb, { x: 0, y: 0, width: vp0.width, height: vp0.height });
+      }
+      await srcPdf.destroy().catch(function () {});
+      var outBytes = await outPdf.save({ useObjectStreams: true });
+      var visBlob = new Blob([outBytes], { type: "application/pdf" });
+      if (!bestBlob || visBlob.size < bestBlob.size) bestBlob = visBlob;
+    }
+
+    if (!bestBlob || bestBlob.size >= bytes.byteLength) {
+      bestBlob = new Blob([bytes], { type: "application/pdf" });
+    }
+
+    var buf = await bestBlob.arrayBuffer();
+    var base = String(name || "document").replace(/\.pdf$/i, "");
+    return {
+      buffer: buf,
+      mime: "application/pdf",
+      name: buf.byteLength < bytes.byteLength ? (base + "-compressed.pdf") : (base + ".pdf"),
+      originalSize: bytes.byteLength,
+      compressedSize: buf.byteLength
+    };
+  }
+
+  window.addEventListener("message", function (event) {
+    if (!isAllowedOrigin(event.origin)) return;
+    var data = event.data;
+    if (!data || data.source !== "dori" || data.type !== "compress_request") return;
+
+    var sourceWin = event.source;
+    var targetOrigin = (event.origin && event.origin !== "null") ? event.origin : "*";
+    var reqId = data.requestId;
+    var kind = data.kind;
+    var buffer = data.buffer;
+    var mime = data.mime || "";
+    var name = data.name || "file";
+    var targetBytes = Number(data.targetBytes) || (850 * 1024);
+    var level = data.level || "recommended";
+
+    function reply(payload, transfer) {
+      if (!sourceWin || typeof sourceWin.postMessage !== "function") return;
+      try {
+        sourceWin.postMessage(payload, targetOrigin, transfer || []);
+      } catch (_) {
+        try { sourceWin.postMessage(payload, "*"); } catch (__) {}
+      }
+    }
+
+    if (!buffer || !(buffer instanceof ArrayBuffer)) {
+      reply({ source: "pikatools-bridge", type: "compress_error", requestId: reqId, error: "Missing ArrayBuffer" });
+      return;
+    }
+
+    var bytes = new Uint8Array(buffer);
+    var job = (kind === "pdf")
+      ? compressPdfBytes(bytes, name, level, targetBytes)
+      : compressImageBytes(bytes, mime, name, targetBytes);
+
+    job.then(function (res) {
+      reply({
+        source: "pikatools-bridge",
+        type: "compress_result",
+        requestId: reqId,
+        kind: kind,
+        buffer: res.buffer,
+        mime: res.mime,
+        name: res.name,
+        originalSize: res.originalSize,
+        compressedSize: res.compressedSize
+      }, [res.buffer]);
+    }).catch(function (err) {
+      reply({
+        source: "pikatools-bridge",
+        type: "compress_error",
+        requestId: reqId,
+        error: (err && err.message) ? err.message : "Compression failed"
+      });
+    });
+  });
+
+  if (window.parent && window.parent !== window) {
+    try {
+      window.parent.postMessage({ source: "pikatools-bridge", type: "bridge_ready" }, "*");
+    } catch (_) {}
+  }
+})();
+</script>
+</body>
+</html>
